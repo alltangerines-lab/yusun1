@@ -960,6 +960,7 @@ function renderKindPick(){
   el.hidden = false;
   const cur = S.gaKind || 'auto';
   el.innerHTML = `<button type="button" data-kind="auto" aria-pressed="${cur === 'auto'}" title="내용을 보고 색을 정해요">자동</button>` + EV_KINDS.map(([k, n]) => `<button type="button" class="k-${k}" data-kind="${k}" aria-pressed="${cur === k}" title="${n}"><i></i>${n}</button>`).join('');
+  const ex = renderKindPick.ex = renderKindPick.ex || $('.addcard .ga-ex'); if (ex) el.appendChild(ex); /* 공문에서 뽑기는 '기타' 바로 옆에 */
 }
 function renderCal(){
   const m = S.month, wk = S.calView === 'week';
@@ -4747,8 +4748,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.21';
+const APP_VERSION = '2.22';
 const CHANGELOG = [
+  ['2.22', '11월 30일', [
+    '학년 공간 "일정 · 할 일 넣기"의 "공문·메시지에서 뽑기"를 색 고르기 "기타" 바로 옆으로 옮겼어요.'
+  ]],
   ['2.21', '11월 27일', [
     '뽑기: 결과를 이름으로 보일지 번호로 보일지 골라요 ("이름으로 / 번호로").',
     '뽑기: 아래 "이미 뽑힌 학생"이 크게 보여요. 가장 최근에 뽑힌 학생이 맨 앞이에요.',
