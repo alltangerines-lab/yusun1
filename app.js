@@ -692,6 +692,7 @@ function placeTabCard(){
   $('#row-add-hint').textContent = S.tabMine ? '칸에 적고 다른 칸으로 넘어가면 저장돼요. 나만 보는 표예요.' : '칸에 적고 다른 칸으로 넘어가면 저장돼요. 학년 선생님 모두에게 같은 표가 보여요.';
 }
 function applyRoute(r){
+  setTimeout(fitGrade, 0);
   let space = 'grade', page = 'main';
   if (r === 'me-jles'){ JV.set('detail'); r = 'me'; try { history.replaceState(null, '', '#me'); } catch (e){} }
   let m = curMP().find(x => x[0] === r); const g = GPAGES.find(x => x[0] === r);
@@ -2130,7 +2131,16 @@ function renderMe(){
   renderToday(); renderNotes(); renderCats(); renderJPreview(); renderStage('j'); renderStage('cns'); renderStage('stu');
   ({day:renderDayBoard, plan:renderPlanPage, todo:renderTodo, stu:renderStu, cns:renderCns, att:renderAtt, sheet:renderSheet, tt:renderTT, budget:() => BUD.m && BUD.m.render(), roster:() => { renderRoster(); if (stuShown()) renderStu(); }, mops:() => renderOps(OPM), jday:renderJDay, jtt:renderJTT, jles:renderJLes, jprog:renderJProg, jcls:renderJCls, eval:renderEval, ctab:() => { placeTabCard(); renderTabPage(); }})[S.meTab]();
 }
-function renderAll(){ renderGrade(); if (S.space === 'me') renderMe(); }
+function renderAll(){ renderGrade(); if (S.space === 'me') renderMe(); fitGrade(); }
+/* 학년 공간 첫 화면: 남은 화면 높이에 딱 맞춰요 (위쪽 높이가 바뀌어도 전체 스크롤이 안 생기게) */
+function fitGrade(){
+  const g = $('#v-grade .grid2'); if (!g) return;
+  if (!(S.space === 'grade' && document.body.dataset.page === 'main' && innerWidth >= 1200)){ g.style.removeProperty('--gh'); return; }
+  const top = g.getBoundingClientRect().top + scrollY, mb = parseFloat(getComputedStyle($('main.wrap') || document.body).paddingBottom) || 12;
+  g.style.setProperty('--gh', Math.max(420, Math.floor(innerHeight - top - mb - 2)) + 'px');
+}
+addEventListener('resize', () => fitGrade());
+try { const ro = new ResizeObserver(() => fitGrade()); ['.today-hero', '.space-intro', '.top', '.banner'].forEach(q => $$(q).forEach(el => ro.observe(el))); } catch (e){}
 
 /* ---------- data ---------- */
 const docs = snap => snap.docs.map(d => Object.assign({id:d.id}, d.data()));
@@ -4751,6 +4761,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.22';
 const CHANGELOG = [
   ['2.22', '11월 30일', [
+    '학년 공간 첫 화면: "일정 · 할 일 넣기" 칸 높이를 줄이고, 위쪽 칸 높이가 바뀌어도 화면에 딱 맞춰서 전체 스크롤이 생기지 않아요.',
     '학년 공간 "일정 · 할 일 넣기"의 "공문·메시지에서 뽑기"를 색 고르기 "기타" 바로 옆으로 옮겼어요.'
   ]],
   ['2.21', '11월 27일', [
