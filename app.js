@@ -2131,6 +2131,30 @@ $('#shp-move').addEventListener('click', e => {
 $('#sh-pop').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')){ e.preventDefault(); $('#shp-save').click(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH.edit) closeShPop(); });
 document.addEventListener('mousedown', e => { if (!SH.edit || !e.target.isConnected) return; if (e.target.closest('#sh-pop, [data-shh]')) return; closeShPop(); });
+/* 체크리스트에 붙여넣기: 학생명부·엑셀에서 한 열(여러 줄)을 복사해 칸 하나에 붙이면 아래 학생들로 쭉 들어가요. 여러 열이면 오른쪽 칸으로도. */
+document.addEventListener('paste', e => {
+  const a = document.activeElement; if (!a || !a.closest || !a.closest('#sheet')) return;
+  const cell = a.closest('[data-item][data-no]'); if (!cell || !S.uid) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+  if (!/[\n\t]/.test(txt.replace(/\s+$/, ''))) return;
+  e.preventDefault();
+  const rows = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t'));
+  const nos = [...new Set([...$$('#sheet tbody [data-no]')].map(x => x.dataset.no))];
+  const items = S.sheet.items || [], ci0 = items.findIndex(x => x.id === cell.dataset.item), ri0 = nos.indexOf(cell.dataset.no);
+  if (ci0 < 0 || ri0 < 0) return;
+  const YES = /^(o|ㅇ|○|●|v|✓|✔|y|yes|제출|냄|완료|true|1|예)$/i, NO = /^(x|ㅌ|×|-|미제출|안냄|false|0)$/i;
+  let n = 0, cut = 0;
+  rows.forEach((cols, ri) => cols.forEach((raw, ci) => {
+    const it = items[ci0 + ci], no = nos[ri0 + ri]; if (!it || no == null){ cut++; return; }
+    const m = S.sheet.values[it.id] = Object.assign({}, S.sheet.values[it.id]), v = raw.trim();
+    if (it.type === 'check'){ if (!v || NO.test(v)) delete m[no]; else if (YES.test(v)) m[no] = true; else m[no] = v.slice(0, 60); }
+    else if (it.type === 'score'){ if (v === '') delete m[no]; else if (!isNaN(Number(v))) m[no] = Number(v); }
+    else { if (v) m[no] = v.slice(0, 200); else delete m[no]; }
+    n++;
+  }));
+  saveSheet(); renderSheet();
+  toast(`${rows.length}줄을 붙여 넣었어요.${cut ? ` (칸이나 학생이 모자라서 ${cut}칸은 뺐어요)` : ''} 체크 칸은 O·✓·제출은 체크, 다른 말은 미제출 사유로 들어가요.`);
+});
 function shBulk(id, val){
   const roster = S.profile.roster || [], who = SH.sel.size ? roster.filter(r => SH.sel.has(r.no)) : roster;
   const it = (S.sheet.items || []).find(x => x.id === id); if (!it || !who.length) return;
@@ -4850,6 +4874,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.23';
 const CHANGELOG = [
   ['2.23', '12월 1일', [
+    '체크리스트: 학생명부나 엑셀에서 한 열(여러 줄)을 복사해 칸 하나를 누르고 Ctrl+V 하면 그 학생부터 아래로 쭉 들어가요. 여러 열이면 오른쪽 칸으로도 들어가요. 체크 칸은 O·✓·제출은 체크, 다른 말은 미제출 사유가 돼요.',
     '수업자료: "여러 개 한꺼번에 고치기"로 자료를 여러 개 골라 과목·단원을 한 번에 바꾸거나 지워요. "단원 없는 것만"으로 아직 단원이 없는 자료만 볼 수 있어요. 목록에 자료마다 단원이 보여요.',
     '수업자료: "+ 자료 추가"를 목록 위쪽(과목 단추 바로 아래)으로 옮겼어요.',
     '화면 아래에 "ResizeObserver loop…" 오류 안내가 뜨던 것을 고쳤어요 (화면 높이 맞추는 부분).',
