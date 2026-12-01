@@ -692,7 +692,7 @@ function placeTabCard(){
   $('#row-add-hint').textContent = S.tabMine ? '칸에 적고 다른 칸으로 넘어가면 저장돼요. 나만 보는 표예요.' : '칸에 적고 다른 칸으로 넘어가면 저장돼요. 학년 선생님 모두에게 같은 표가 보여요.';
 }
 function applyRoute(r){
-  setTimeout(fitGrade, 0);
+  fitSoon();
   let space = 'grade', page = 'main';
   if (r === 'me-jles'){ JV.set('detail'); r = 'me'; try { history.replaceState(null, '', '#me'); } catch (e){} }
   let m = curMP().find(x => x[0] === r); const g = GPAGES.find(x => x[0] === r);
@@ -2165,12 +2165,15 @@ function renderAll(){ renderGrade(); if (S.space === 'me') renderMe(); fitGrade(
 /* 학년 공간 첫 화면: 남은 화면 높이에 딱 맞춰요 (위쪽 높이가 바뀌어도 전체 스크롤이 안 생기게) */
 function fitGrade(){
   const g = $('#v-grade .grid2'); if (!g) return;
-  if (!(S.space === 'grade' && document.body.dataset.page === 'main' && innerWidth >= 1200)){ g.style.removeProperty('--gh'); return; }
+  if (!(S.space === 'grade' && document.body.dataset.page === 'main' && innerWidth >= 1200)){ if (g.style.getPropertyValue('--gh')) g.style.removeProperty('--gh'); return; }
   const top = g.getBoundingClientRect().top + scrollY, mb = parseFloat(getComputedStyle($('main.wrap') || document.body).paddingBottom) || 12;
-  g.style.setProperty('--gh', Math.max(420, Math.floor(innerHeight - top - mb - 2)) + 'px');
+  const v = Math.max(420, Math.floor(innerHeight - top - mb - 2)) + 'px';
+  if (g.style.getPropertyValue('--gh') !== v) g.style.setProperty('--gh', v);
 }
-addEventListener('resize', () => fitGrade());
-try { const ro = new ResizeObserver(() => fitGrade()); ['.today-hero', '.space-intro', '.top', '.banner'].forEach(q => $$(q).forEach(el => ro.observe(el))); } catch (e){}
+let fitRaf = 0;
+const fitSoon = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitGrade(); }); };
+addEventListener('resize', fitSoon);
+try { const ro = new ResizeObserver(fitSoon); ['.today-hero', '.space-intro', '.top', '.banner'].forEach(q => $$(q).forEach(el => ro.observe(el))); } catch (e){}
 
 /* ---------- data ---------- */
 const docs = snap => snap.docs.map(d => Object.assign({id:d.id}, d.data()));
@@ -4791,6 +4794,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.23';
 const CHANGELOG = [
   ['2.23', '12월 1일', [
+    '화면 아래에 "ResizeObserver loop…" 오류 안내가 뜨던 것을 고쳤어요 (화면 높이 맞추는 부분).',
     '수업자료: 제목 줄과 주소 줄이 섞인 글(예: 영상 목록)을 통째로 붙여 넣으면 주소마다 하나씩 나눠서 한꺼번에 넣어요. 주소 위에 적힌 줄이 자료 이름이 돼요.'
   ]],
   ['2.22', '11월 30일', [
