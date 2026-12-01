@@ -1392,6 +1392,8 @@ button.un-chip{font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
 .un-li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border-radius:8px;padding:6px 8px}
 .un-url{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .un-add{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+details.addform.lk-top{border-top:0;margin:4px 0 10px;padding:8px 12px;border:1px dashed color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+details.addform.lk-top[open]{border-style:solid}
 .un-add input{flex:1;min-width:140px}
 .jt-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:6px 0}
 .jt-legend i{display:inline-block;width:14px;height:12px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
@@ -1829,8 +1831,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
             <nav class="subj-tabs" id="link-subj" aria-label="과목"></nav>
             <div id="unit-bar" hidden></div>
             <input type="file" id="un-file" accept=".hwp,.hwpx" hidden>
-            <div class="list" id="links"></div>
-            <details class="addform w-only" id="l-addbox">
+            <details class="addform w-only lk-top" id="l-addbox">
               <summary>+ 자료 추가</summary>
               <form class="inner" id="l-form">
                 <input type="text" id="l-title" placeholder="이름 (예: 문해력 교과보충 자료)" autocomplete="off">
@@ -1838,6 +1839,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
                 <div class="row"><label class="hint" for="l-subj">과목</label><select id="l-subj" style="width:auto"></select><span class="grow"></span><button type="button" class="btn small" data-lkpic title="사진 올리기">사진</button><button type="button" class="btn small" data-lkfile title="파일 올리기 (3MB까지)">파일</button><button class="btn primary small" type="submit">추가</button></div>
               </form>
             </details>
+            <div class="list" id="links"></div>
           </div>
         </div>
 
@@ -2878,7 +2880,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.23 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@93851afe32881072d4764e612a2f79705653bc91/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@0736b854b43ef31b7b4d2a3238c1470a9d5f5bc0/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
