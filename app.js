@@ -1086,15 +1086,71 @@ function renderLinks(){
   const unitMode = onPage && cur !== 'all' && cur !== 'etc' && cur !== 'cre';
   $('#unit-bar').hidden = !unitMode; $('#l-addbox').hidden = unitMode;
   if (unitMode){ renderUnits(cur, list); return; }
-  $('#links').innerHTML = list.length ? list.map(l => {
+  const bulk = onPage && S.canWrite && LKB.on;
+  const shown = bulk && LKB.noUnit ? list.filter(l => !l.unit) : list;
+  const unitTag = l => { if (!l.unit) return '<span class="chip lk-nou">단원 없음</span>'; const [sm, ...rest] = l.unit.split('|'); return `<span class="chip">${gradeNum()}-${esc(sm)} ${esc(rest.join('|'))}</span>`; };
+  let bar = '';
+  if (onPage && S.canWrite){
+    if (!bulk) bar = `<div class="row lkb-open"><span class="grow"></span><button type="button" class="btn small" data-lkb="on">여러 개 한꺼번에 고치기</button></div>`;
+    else {
+      const us = LKB.subj ? unitList(LKB.subj, LKB.sem) : [];
+      const allOn = shown.length && shown.every(l => LKB.sel.has(l.id));
+      bar = `<div class="lkb-bar">
+        <label class="row" style="gap:5px"><input type="checkbox" data-lkb="all" ${allOn ? 'checked' : ''}> 모두</label>
+        <b>${LKB.sel.size}개 골랐어요</b>
+        <label class="row hint" style="gap:4px"><input type="checkbox" data-lkb="nounit" ${LKB.noUnit ? 'checked' : ''}> 단원 없는 것만</label>
+        <span class="grow"></span>
+        <select data-lkb="subj" aria-label="바꿀 과목"><option value="">과목 그대로</option>${SUBJ.map(([k, n]) => `<option value="${k}" ${LKB.subj === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select data-lkb="sem" aria-label="학기" ${LKB.subj ? '' : 'disabled'}>${['1', '2'].map(x => `<option value="${x}" ${LKB.sem === x ? 'selected' : ''}>${gradeNum()}-${x}</option>`).join('')}</select>
+        <select data-lkb="unit" aria-label="바꿀 단원" ${LKB.subj ? '' : 'disabled'}><option value="">${LKB.subj ? '단원 그대로' : '과목을 먼저 골라요'}</option>${LKB.subj ? `<option value="__none" ${LKB.unit === '__none' ? 'selected' : ''}>단원 없음으로</option>` + us.map(u => `<option ${LKB.unit === u ? 'selected' : ''}>${esc(u)}</option>`).join('') : ''}</select>
+        <button type="button" class="btn small primary" data-lkb="apply">바꾸기</button>
+        <button type="button" class="btn small ${S.armed === 'lkbdel' ? 'armed' : 'danger'}" data-lkb="del">${S.armed === 'lkbdel' ? `${LKB.sel.size}개 정말 삭제` : '지우기'}</button>
+        <button type="button" class="btn small" data-lkb="off">그만</button>
+        ${LKB.subj && !us.length ? `<p class="hint" style="flex-basis:100%;margin:0">${esc(subjName(LKB.subj))} 단원 목록이 아직 없어요. 과목 단추를 눌러 출판사를 고르거나 목차를 넣으면 단원도 고를 수 있어요.</p>` : ''}
+      </div>`;
+    }
+  }
+  $('#links').innerHTML = bar + (shown.length ? shown.map(l => {
     const armed = S.armed === 'link:' + l.id;
     const ok = /^https?:\/\//i.test(l.url || ''), lk = lkKind(l);
-    return `<div class="li"><div class="main">
+    return `<div class="li ${bulk && LKB.sel.has(l.id) ? 'picked' : ''}">${bulk ? `<input type="checkbox" class="lkb-ck" data-lkbsel="${esc(l.id)}" ${LKB.sel.has(l.id) ? 'checked' : ''} aria-label="${esc(l.title || '')} 고르기">` : ''}<div class="main">
       ${ok && lk === 'link' ? `<a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" style="color:var(--accent)">${esc(l.title || l.url)}</a>` : `<button type="button" class="title linkbtn" data-lk="${esc(l.id)}" style="color:var(--accent);text-align:left">${LK_LBL[lk] ? `<small class="chip">${LK_LBL[lk]}</small> ` : ''}${esc(l.title || LK_LBL[lk])}</button>`}
-      <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}</div>
+      <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `${unitTag(l)}<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}</div>
     </div>${S.canWrite ? `<div class="acts"><button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="link-del" data-id="${l.id}">${armed ? '정말 삭제' : '삭제'}</button></div>` : ''}</div>`;
-  }).join('') : `<p class="empty">${cur === 'all' ? '자주 여는 자료 사이트나 영상 링크를 모아 두세요.' : subjName(cur) + ' 자료가 아직 없어요. 아래 "+ 링크 추가"에서 과목을 ' + subjName(cur) + '(으)로 골라 넣어 주세요.'}</p>`;
+  }).join('') : bulk && LKB.noUnit ? '<p class="empty">단원 없는 자료가 없어요.</p>' : `<p class="empty">${cur === 'all' ? '자주 여는 자료 사이트나 영상 링크를 모아 두세요.' : subjName(cur) + ' 자료가 아직 없어요. 아래 "+ 링크 추가"에서 과목을 ' + subjName(cur) + '(으)로 골라 넣어 주세요.'}</p>`);
 }
+/* 여러 자료 한꺼번에: 골라서 과목·단원 바꾸기, 지우기 */
+const LKB = {on:false, sel:new Set(), subj:'', sem:'', unit:'', noUnit:false};
+$('#links').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-lkb]'); if (!b) return;
+  const a = b.dataset.lkb;
+  if (a === 'on'){ Object.assign(LKB, {on:true, sel:new Set(), subj:'', unit:'', sem:curSem(), noUnit:false}); renderLinks(); return; }
+  if (a === 'off'){ LKB.on = false; LKB.sel.clear(); S.armed = null; renderLinks(); return; }
+  if (!LKB.sel.size){ toast('바꿀 자료를 먼저 골라 주세요. (왼쪽 네모)'); return; }
+  if (a === 'apply'){
+    if (!LKB.subj){ toast('바꿀 과목을 골라 주세요.'); return; }
+    const patch = {subj:LKB.subj}; if (LKB.unit === '__none') patch.unit = ''; else if (LKB.unit) patch.unit = LKB.sem + '|' + LKB.unit;
+    try { for (const id of LKB.sel) await S.db.doc('links/' + id).update(patch); } catch (er){ wErr(er, true); return; }
+    toast(`${LKB.sel.size}개를 ${subjName(LKB.subj)}${LKB.unit && LKB.unit !== '__none' ? ' · ' + LKB.unit : LKB.unit === '__none' ? ' · 단원 없음' : ''}(으)로 바꿨어요.`); LKB.sel.clear(); renderLinks(); return;
+  }
+  if (a === 'del'){
+    if (S.armed !== 'lkbdel'){ S.armed = 'lkbdel'; renderLinks(); setTimeout(() => { if (S.armed === 'lkbdel'){ S.armed = null; renderLinks(); } }, 4000); return; }
+    S.armed = null; const ids = [...LKB.sel]; LKB.sel.clear();
+    try { for (const id of ids){ const l = S.links.find(x => x.id === id); if (l && (l.files || []).length) for (const f of l.files) await lkDropFile(f); await S.db.doc('links/' + id).delete(); } } catch (er){ wErr(er, true); }
+    toast(`${ids.length}개를 지웠어요.`); renderLinks();
+  }
+});
+$('#links').addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('[data-lkbsel]')){ t.checked ? LKB.sel.add(t.dataset.lkbsel) : LKB.sel.delete(t.dataset.lkbsel); renderLinks(); return; }
+  const a = t.dataset && t.dataset.lkb; if (!a) return;
+  if (a === 'all'){ const ids = [...$$('#links [data-lkbsel]')].map(x => x.dataset.lkbsel); if (t.checked) ids.forEach(i => LKB.sel.add(i)); else LKB.sel.clear(); }
+  else if (a === 'nounit'){ LKB.noUnit = t.checked; LKB.sel.clear(); }
+  else if (a === 'subj'){ LKB.subj = t.value; LKB.unit = ''; }
+  else if (a === 'sem'){ LKB.sem = t.value; LKB.unit = ''; }
+  else if (a === 'unit') LKB.unit = t.value;
+  renderLinks();
+});
 $('#links').addEventListener('change', async e => { const sel = e.target.closest('[data-link-subj]'); if (!sel) return; try { await S.db.doc('links/' + sel.dataset.linkSubj).update({subj:sel.value}); } catch (er){ wErr(er, true); } });
 /* ---------- 수업자료: 과목별 단원 목차 ---------- */
 /* 출판사별 목차. 확인한 것만 넣어요. 없으면 "목차 고치기"로 한 번 붙여 넣어요 */
@@ -4794,6 +4850,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.23';
 const CHANGELOG = [
   ['2.23', '12월 1일', [
+    '수업자료: "여러 개 한꺼번에 고치기"로 자료를 여러 개 골라 과목·단원을 한 번에 바꾸거나 지워요. "단원 없는 것만"으로 아직 단원이 없는 자료만 볼 수 있어요. 목록에 자료마다 단원이 보여요.',
     '수업자료: "+ 자료 추가"를 목록 위쪽(과목 단추 바로 아래)으로 옮겼어요.',
     '화면 아래에 "ResizeObserver loop…" 오류 안내가 뜨던 것을 고쳤어요 (화면 높이 맞추는 부분).',
     '수업자료: 제목 줄과 주소 줄이 섞인 글(예: 영상 목록)을 통째로 붙여 넣으면 주소마다 하나씩 나눠서 한꺼번에 넣어요. 주소 위에 적힌 줄이 자료 이름이 돼요.'
