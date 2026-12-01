@@ -1302,7 +1302,7 @@ $('#links').addEventListener('submit', async e => {
   const f = e.target.closest('[data-unadd]'); if (!f) return; e.preventDefault();
   const ti = f.querySelector('input'), ui = f.querySelector('textarea');
   const key = f.dataset.unadd, sem = UN.sem || curSem();
-  if (await lkAddText(ti, ui, S.linkSubj, key ? sem + '|' + key : '')) toast('자료를 넣었어요.');
+  if (await lkAddText(ti, ui, S.linkSubj, key ? sem + '|' + key : '') === true) toast('자료를 넣었어요.');
 });
 $('#links').addEventListener('change', async e => {
   const sel = e.target.closest('[data-unmove]'); if (!sel) return;
@@ -1320,10 +1320,33 @@ function lkChip(l){
 const lkFdoc = (fid, i) => S.db.doc(`opsfiles/${fid}_${i}`);
 function lkDropFile(f){ return fileDrop(f, lkFdoc); }
 /* 둘째 칸이 주소처럼 생겼으면 링크, 아니면 줄글로 넣어요 */
+/* 여러 자료를 한꺼번에: 주소 줄마다 하나씩, 주소 위에 적힌 줄(들)이 그 자료 이름이 돼요 */
+const LK_URL_RE = /https?:\/\/[^\s<>"']+/i;
+function lkSplitMany(text){
+  const out = []; let pend = [];
+  String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+    const m = l.match(LK_URL_RE);
+    if (!m){ pend.push(l); return; }
+    const rest = l.replace(m[0], '').replace(/^[\s:·\-–—]+|[\s:·\-–—]+$/g, '');
+    if (rest) pend.push(rest);
+    const url = m[0].replace(/[),.]+$/, '');
+    out.push({url, title:(pend.join(' · ') || url).replace(/\s+/g, ' ').slice(0, 120)});
+    pend = [];
+  });
+  return out;
+}
 async function lkAddText(ti, ui, subj, unit){
   if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return false; }
   const v = ui.value.trim(), title = ti.value.trim();
   if (!v){ toast('주소나 글을 적어 주세요. 사진·파일은 옆 버튼으로 올려요.'); ui.focus(); return false; }
+  const many = (v.match(new RegExp(LK_URL_RE.source, 'gi')) || []).length >= 2 ? lkSplitMany((title ? title + '\n' : '') + v) : null;
+  if (many){
+    const t0 = Date.now();
+    try { for (let i = 0; i < many.length; i++){ const it = many[i]; await S.db.collection('links').add({url:it.url, title:it.title, subj:subj === 'etc' && ui.id === 'l-url' && !$('#l-subj').value ? guessSubj(it.title) : subj, unit:unit || '', createdBy:S.uid, createdAt:t0 + i}); } }
+    catch (er){ wErr(er, true); return false; }
+    ti.value = ''; ui.value = ''; ui.rows = ui.id === 'l-url' ? 2 : 1;
+    toast(`자료 ${many.length}개를 한꺼번에 넣었어요.`); return 'many';
+  }
   const isUrl = !/\s/.test(v) && (/^https?:\/\//i.test(v) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v));
   const data = isUrl ? {url:/^https?:\/\//i.test(v) ? v : 'https://' + v} : {url:'', body:v.slice(0, 5000)};
   data.title = (title || (isUrl ? data.url : v.split('\n')[0].slice(0, 30))).slice(0, 120);
@@ -1412,6 +1435,13 @@ document.addEventListener('click', async e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#lk-pop').hidden){ const id = LKP.id; closeLkPop(); const b = document.querySelector(`[data-lk="${CSS.escape(id || '')}"]`); if (b) b.focus(); } });
 /* 주소·글 칸: 글이 길어지면 늘어나고, 주소 한 줄이면 엔터로 바로 넣어요 */
+document.addEventListener('paste', e => {
+  const t = e.target; if (!(t.matches && t.matches('#l-title, .un-add input'))) return;
+  const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+  if ((txt.match(new RegExp(LK_URL_RE.source, 'gi')) || []).length < 2) return;
+  e.preventDefault(); const ta = t.id === 'l-title' ? $('#l-url') : t.closest('form').querySelector('textarea');
+  ta.value = txt.trim(); ta.rows = 6; ta.focus(); toast(`주소 ${lkSplitMany(txt).length}개를 찾았어요. "넣기"를 누르면 한꺼번에 들어가요.`);
+});
 document.addEventListener('input', e => { const t = e.target; if (t.matches && t.matches('.un-add textarea, #l-url')) t.rows = Math.min(6, Math.max(t.id === 'l-url' ? 2 : 1, t.value.split('\n').length)); });
 document.addEventListener('keydown', e => {
   const t = e.target; if (!(t.matches && t.matches('.un-add textarea, #l-url')) || e.key !== 'Enter' || e.isComposing) return;
@@ -2624,7 +2654,7 @@ $('#n-form').addEventListener('submit', async ev => {
 $('#l-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   const subj = $('#l-subj').value || guessSubj($('#l-title').value + ' ' + $('#l-url').value);
-  if (await lkAddText($('#l-title'), $('#l-url'), subj, '')) toast('자료를 넣었어요.');
+  const ok = await lkAddText($('#l-title'), $('#l-url'), subj, ''); if (ok === true) toast('자료를 넣었어요.');
 });
 
 $('#t-form').addEventListener('submit', async ev => {
@@ -4758,8 +4788,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.22';
+const APP_VERSION = '2.23';
 const CHANGELOG = [
+  ['2.23', '12월 1일', [
+    '수업자료: 제목 줄과 주소 줄이 섞인 글(예: 영상 목록)을 통째로 붙여 넣으면 주소마다 하나씩 나눠서 한꺼번에 넣어요. 주소 위에 적힌 줄이 자료 이름이 돼요.'
+  ]],
   ['2.22', '11월 30일', [
     '학년 공간 첫 화면: "일정 · 할 일 넣기" 칸 높이를 줄이고, 위쪽 칸 높이가 바뀌어도 화면에 딱 맞춰서 전체 스크롤이 생기지 않아요.',
     '학년 공간 "일정 · 할 일 넣기"의 "공문·메시지에서 뽑기"를 색 고르기 "기타" 바로 옆으로 옮겼어요.'
