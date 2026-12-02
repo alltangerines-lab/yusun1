@@ -4874,6 +4874,8 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.24';
 const CHANGELOG = [
   ['2.24', '12월 2일', [
+    '타이머: 큰 숫자를 눌러 바로 시간을 고쳐요 (7 → 7분, 2:30 → 2분 30초). 아래 분 맞추기 칸은 없앴어요. 도는 중에 고치면 새 시간으로 이어서 돌아요.',
+    '타이머: 시작한 뒤에도 맨 위 "무엇을 하는 시간인가요?"를 눌러 적거나 고칠 수 있어요 (비어 있으면 마우스를 올릴 때만 흐리게 보여요).',
     '아침 안내: 오늘 할 일 칸이 처음부터 급식 칸 아래 끝까지 늘어나 있어요. 할 일이 많아지면 그 칸 안에서만 스크롤되고 화면 전체 스크롤은 생기지 않아요.'
   ]],
   ['2.23', '12월 1일', [
@@ -6387,10 +6389,10 @@ function rosterForTools(){
 const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 function timerDraw(){
   const s = Math.max(0, Math.ceil(T.remain));
-  $('#timer-face').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  if (!$('#timer-face .tf-in')) $('#timer-face').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
   $('#timer-go').textContent = T.running ? '잠깐 멈춤' : (T.remain < T.total && T.remain > 0 ? '이어서' : '시작');
   /* 이름 없이 시작하면 이름 칸을 숨기고 숫자만 (처음으로·맞추기 하면 다시 보여요) */
-  const lb = $('#timer-label'); if (lb && document.activeElement !== lb) lb.hidden = !lb.value.trim() && (T.running || T.remain < T.total);
+  const lb = $('#timer-label'); if (lb) lb.classList.toggle('ghost', !lb.value.trim() && (T.running || T.remain < T.total));
 }
 function timerSet(sec){ clearInterval(T.iv); T.running = false; T.total = T.remain = sec; $('#timer-face').classList.remove('ring'); $('#timer-done').textContent = ''; timerDraw(); }
 /* 끝 소리: 시작 버튼을 누를 때 소리 장치를 깨워 두고, 끝나면 그걸로 울려요 (브라우저가 저절로 나는 소리를 막아서) */
@@ -6429,7 +6431,34 @@ $('#timer-try').onclick = () => beep();
 try { $('#timer-label').value = localStorage.getItem('gyomu.timerLabel') || ''; } catch (e){}
 $('#timer-label').addEventListener('input', () => { try { localStorage.setItem('gyomu.timerLabel', $('#timer-label').value); } catch (e){} });
 $('#timer-label').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); $('#timer-label').blur(); } });
-$('#timer-set').onclick = () => { const m = parseInt($('#timer-min').value, 10); if (m > 0 && m <= 120) timerSet(m * 60); else toast('1분에서 120분 사이로 적어 주세요.'); };
+/* 큰 숫자를 눌러 바로 고쳐요: 7 → 7분, 2:30 → 2분 30초, 1분 30초도 돼요 */
+function tParse(v){
+  v = String(v || '').trim().replace(/\s+/g, ''); if (!v) return null;
+  let m = v.match(/^(\d{1,3}):(\d{1,2})$/); if (m) return +m[1] * 60 + +m[2];
+  m = v.match(/^(?:(\d{1,3})분)?(?:(\d{1,3})초)?$/); if (m && (m[1] || m[2])) return (+m[1] || 0) * 60 + (+m[2] || 0);
+  m = v.match(/^\d{1,3}$/); if (m) return +v * 60;
+  return null;
+}
+function tEdit(){
+  const f = $('#timer-face'); if (f.querySelector('.tf-in')) return;
+  const was = T.running; if (was){ clearInterval(T.iv); T.running = false; }
+  const s = Math.max(0, Math.ceil(T.remain)), cur = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  f.classList.remove('ring'); f.innerHTML = `<input class="tf-in" type="text" inputmode="numeric" value="${cur}" aria-label="타이머 시간 (분 또는 분:초)">`;
+  const inp = f.querySelector('input'); inp.focus(); inp.select();
+  let done = false;
+  const fin = ok => {
+    if (done) return; done = true;
+    const sec = ok ? tParse(inp.value) : null;
+    f.textContent = '';
+    if (ok && sec == null) toast('예: 7 (7분), 2:30 (2분 30초)처럼 적어 주세요.');
+    if (sec != null && sec > 0 && sec <= 180 * 60){ timerSet(sec); if (was) $('#timer-go').click(); }
+    else { timerDraw(); if (was) $('#timer-go').click(); }
+  };
+  inp.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter'){ e.preventDefault(); fin(true); } else if (e.key === 'Escape'){ e.preventDefault(); fin(false); } });
+  inp.addEventListener('blur', () => fin(true));
+}
+$('#timer-face').addEventListener('click', e => { if (!e.target.closest('.tf-in')) tEdit(); });
+$('#timer-face').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === $('#timer-face')){ e.preventDefault(); tEdit(); } });
 const sxOf = id => (($(`#${id} [aria-pressed="true"]`) || {}).dataset || {}).sx || 'all';
 ['pick-sx', 'order-sx'].forEach(id => $('#' + id).addEventListener('click', e => { const b = e.target.closest('[data-sx]'); if (!b) return; $$(`#${id} button`).forEach(x => x.setAttribute('aria-pressed', x === b)); if (id === 'pick-sx'){ T.pool = null; pickInfo(); } }));
 /* 오늘 빼는 학생: 결석으로 적힌 학생은 저절로, 나머지는 눌러서 (오늘만 기억) */
