@@ -1644,38 +1644,42 @@ body.ro .w-only{display:none!important}
   .th-wk.row1 .wk-more small{color:var(--muted);font-weight:400}
   .th-wk.row1:has(> .wk-more){grid-template-columns:repeat(calc(var(--n) - 1),minmax(0,1fr)) auto}
 }
-/* 학년 공간 첫 화면: 큰 화면에서는 스크롤 없이 한 화면에 (칸 안에서만 스크롤) */
+/* 학년 공간 첫 화면 (큰 화면): 오른쪽은 큰 달력, 왼쪽 한 줄에 오늘 안내·일정 넣기·공지·참고사항. 수업자료는 탭에서. 바깥 스크롤 없이 */
 @media (min-width:1200px){
 body[data-space="grade"][data-page="main"] main.wrap{padding-top:8px;padding-bottom:12px !important}
 body[data-space="grade"][data-page="main"] .space-intro{margin:0 0 6px}
 body[data-space="grade"][data-page="main"] .space-intro h1{font-size:19px}
-body[data-space="grade"][data-page="main"] .today-hero{grid-template-columns:96px minmax(0,1fr) !important;margin-bottom:10px}
-body[data-space="grade"][data-page="main"] .today-hero .th-date{padding:4px 8px;min-width:0}
-body[data-space="grade"][data-page="main"] .today-hero .th-day{font-size:30px}
-body[data-space="grade"][data-page="main"] .today-hero .th-m{font-size:11px}
-body[data-space="grade"][data-page="main"] .today-hero .th-main{padding:7px 14px 5px !important}
+body[data-space="grade"][data-page="main"] #v-grade{display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;column-gap:12px;row-gap:10px;height:var(--gh,calc(100vh - 140px));min-height:560px}
+body[data-space="grade"][data-page="main"] #v-grade > .space-intro{grid-column:1 / -1;grid-row:1}
+body[data-space="grade"][data-page="main"] #v-grade .grid2, body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col{display:contents !important}
+body[data-space="grade"][data-page="main"] #v-grade .card{margin:0 !important}
+body[data-space="grade"][data-page="main"] #v-grade .today-hero{grid-column:1 !important;grid-row:2 !important;display:grid !important;grid-template-columns:76px minmax(0,1fr) !important;grid-template-rows:auto auto}
+body[data-space="grade"][data-page="main"] .today-hero .th-date{grid-row:1 / span 2 !important;padding:6px 8px !important;min-width:0 !important}
+body[data-space="grade"][data-page="main"] .today-hero .th-day{font-size:28px}
+body[data-space="grade"][data-page="main"] .today-hero .th-m{font-size:10.5px;white-space:nowrap}
+body[data-space="grade"][data-page="main"] .today-hero .th-main{padding:8px 12px 6px !important;min-width:0}
 body[data-space="grade"][data-page="main"] .today-hero h2{margin:0 0 2px;font-size:11.5px}
+body[data-space="grade"][data-page="main"] #th-list{max-height:96px}
 body[data-space="grade"][data-page="main"] .th-ev{padding:2px 0}
 body[data-space="grade"][data-page="main"] .th-title{font-size:14.5px}
 body[data-space="grade"][data-page="main"] .th-time{font-size:14px}
-body[data-space="grade"][data-page="main"] .today-hero .th-side{padding:6px 14px 7px !important}
-body[data-space="grade"][data-page="main"] .today-hero .th-side .th-wk-add input{height:28px}
-body[data-space="grade"][data-page="main"] #v-grade .grid2{height:var(--gh,calc(100vh - 320px));min-height:420px;align-items:stretch !important}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col{min-height:0}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:first-child{height:100%;grid-template-rows:auto minmax(0,1fr) !important;align-items:stretch !important}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:first-child > .pg-calendar:not(.pg-daily):not(.addcard){grid-row:1 / span 2 !important;display:flex;flex-direction:column;min-height:0;margin:0;padding-bottom:8px}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:first-child > .addcard{margin:0}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:first-child > .gmemo-card{grid-row:2 !important;margin:0;overflow:auto;min-height:0}
+body[data-space="grade"][data-page="main"] .today-hero .th-side{grid-column:2 !important;grid-row:2 !important;display:grid !important;grid-template-columns:1fr !important;gap:6px !important;padding:8px 12px !important;min-width:0}
+body[data-space="grade"][data-page="main"] .today-hero .th-side .th-wk-add{margin:0}
+body[data-space="grade"][data-page="main"] .today-hero .th-side .th-wk-add input{height:28px;width:100% !important}
+body[data-space="grade"][data-page="main"] #v-grade .addcard{grid-column:1 !important;grid-row:3 !important}
+body[data-space="grade"][data-page="main"] #v-grade .pg-notices{grid-column:1 !important;grid-row:4 !important;overflow:auto;min-height:0}
+body[data-space="grade"][data-page="main"] #v-grade .gmemo-card{grid-column:1 !important;grid-row:5 !important;max-height:30vh;overflow:auto;min-height:0}
+body[data-space="grade"][data-page="main"] #v-grade .pg-links, body[data-space="grade"][data-page="main"] #v-grade .pg-daily{display:none !important}
+body[data-space="grade"][data-page="main"] #v-grade .pg-calendar:not(.addcard):not(.pg-daily){grid-column:2 !important;grid-row:2 / -1 !important;display:flex;flex-direction:column;min-height:0;padding-bottom:8px}
 body[data-space="grade"][data-page="main"] .pg-calendar .card-b{flex:1;display:flex;flex-direction:column;min-height:0}
 body[data-space="grade"][data-page="main"] .pg-calendar .cal{flex:1;display:flex;flex-direction:column;min-height:0}
 body[data-space="grade"][data-page="main"] .pg-calendar .cal-body{flex:1 1 0;min-height:0;grid-template-rows:none !important;grid-auto-rows:minmax(0,1fr)}
-body[data-space="grade"][data-page="main"] .cell{min-height:0 !important;padding:3px 4px}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:last-child{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px;height:100%}
-body[data-space="grade"][data-page="main"] #v-grade .grid2 > .col:last-child > .card{overflow:auto;min-height:0;margin:0}
-body[data-space="grade"][data-page="main"] .addcard .ga-kinds button, body[data-space="grade"][data-page="main"] .addcard .chips button{padding:2px 7px;font-size:11.5px}
+body[data-space="grade"][data-page="main"] .cell{min-height:0 !important;padding:4px 5px}
+body[data-space="grade"][data-page="main"] .cell .it{font-size:12.5px}
 body[data-space="grade"][data-page="main"] .addcard .card-h{padding:10px 14px 4px}
 body[data-space="grade"][data-page="main"] .addcard .card-b{padding:0 14px 10px}
 body[data-space="grade"][data-page="main"] .addcard #ga-hint{display:none}
+body[data-space="grade"][data-page="main"] .addcard .preview:empty{display:none}
 body[data-space="grade"][data-page="main"] .addcard .kind-pick{gap:3px}
 body[data-space="grade"][data-page="main"] .addcard .kind-pick button{padding:1px 7px;font-size:11.5px}
 body[data-space="grade"][data-page="main"] .addcard .quick{gap:6px}
@@ -2941,7 +2945,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@ebe2e87ee277389ef0f958a32a09b79f1c9fa3eb/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@d40ec5fd2bb3b75313bd6a27e99691483b4593a7/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
