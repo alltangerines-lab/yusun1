@@ -1679,16 +1679,16 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 }
 
 @media (min-width:1000px){
-  /* 나의 공간 첫 화면: 맨 위 수업 계획(가로) | 아래 왼쪽 적기·이 날 기록, 가운데 메모·업무 메모 | 오른쪽 학생(맨 위부터) */
-  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,.92fr);gap:16px;align-items:start}
+  /* 나의 공간 첫 화면: 맨 위 요약 한 줄 | 왼쪽 적기·이 날 기록·메모·우리 학년, 가운데 날짜·수업 계획·업무 메모 | 오른쪽 학생(맨 위부터) */
+  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(300px,1fr) minmax(0,1.7fr) minmax(320px,1fr);gap:16px;align-items:start}
   #v-me #me-top:has(> #me-row2.docked) > #me-row2{display:contents}
-  #v-me #me-top:has(> #me-row2.docked) #me-main{grid-column:1 / span 2;grid-row:1;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1 / span 2;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr)) !important;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) .stu-dock{grid-column:3;grid-row:1 / span 5;position:sticky;top:12px}
   #v-me #me-top:has(> #me-row2.docked) .mr-input{grid-column:1;grid-row:2;margin:0 !important}
-  #v-me #me-top:has(> #me-row2.docked) .mr-memo{grid-column:2;grid-row:2;margin:0 !important}
-  #v-me #me-top:has(> #me-row2.docked) .stu-dock{grid-column:3;grid-row:1 / span 4;position:sticky;top:12px}
-  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1 / span 2;grid-row:3;grid-template-columns:repeat(3,minmax(0,1fr)) !important;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1 / span 2;grid-row:4;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr 1fr !important}
+  #v-me #me-top:has(> #me-row2.docked) .mr-memo{grid-column:1;grid-row:3;margin:0 !important}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1;grid-row:4;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr !important}
+  #v-me #me-top:has(> #me-row2.docked) #me-main{grid-column:2;grid-row:2 / span 4;margin:0}
   #mr-log .jlog-box{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
   #mr-dmemo .dmemo-box{margin-top:12px;display:grid;gap:4px}
 }
@@ -2080,7 +2080,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
               <h3 class="sub">수업 계획 <span class="hint" id="plan-src">과목은 시간표에서 가져와요</span> <a class="openlink golink" href="#me-plan">크게 쓰기</a></h3>
               <p class="offday" id="plan-off" hidden></p>
               <div class="attline" id="school-ev"></div>
-              <div class="pstrip" id="plan"></div>
+              <div class="tablewrap"><table class="plan" id="plan"></table></div>
               <div id="dmemo-box" class="dmemo-box"><label class="f" for="day-memo">업무 메모</label>
               <textarea id="day-memo" rows="3" placeholder="예: 현장체험학습 신청서 오늘까지 제출"></textarea></div>
               <div id="jlog-box" class="jlog-box"><h3 class="sub" style="margin-top:6px">이 날 기록</h3>
@@ -2928,7 +2928,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@95cae31d632d1c4e53292b5ee3621ffa02924d8c/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@1fb54b30cc1b667aab4d05bade824398bd9e2eb1/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
