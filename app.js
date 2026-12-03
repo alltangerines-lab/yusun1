@@ -1514,6 +1514,7 @@ const evOn = k => S.events.filter(e => e.date === k || (e.end && e.date < k && k
 const evSpan = e => e.end && e.end > e.date ? `${mdShort(e.date)}~${mdShort(e.end)}` : '';
 function renderDay(){
   const dp = document.querySelector('.daypanel'); if (dp) dp.classList.toggle('is-today', S.selDate === ymd(today()));
+  const gf = $('#ga-for'); if (gf){ const sd = S.selDate && S.selDate !== ymd(today()) ? fromYmd(S.selDate) : null; gf.textContent = sd ? `→ ${sd.getMonth() + 1}월 ${sd.getDate()}일(${WD[sd.getDay()]})` : ''; }
   const k = S.selDate;
   $('#day-title').textContent = fmtLong(k);
   $('#day-hol').textContent = HOLIDAYS[k] || '';
@@ -1550,7 +1551,8 @@ function renderGaPreview(){
     const kk = S.gaKind && S.gaKind !== 'auto' ? S.gaKind : guessKind(p.text);
     chips.push(`<span class="chip kchip k-${kk}"><i></i>${kindName(kk)}${S.gaKind && S.gaKind !== 'auto' ? '' : ' (자동)'}</span>`);
   } else {
-    chips.push(`<span class="chip acc">마감 <b>${p.end ? fmtMD(p.end) : p.date ? fmtMD(p.date) : '없음'}</b></span>`);
+    const selD = S.selDate && S.selDate !== ymd(today()) ? S.selDate : null;
+    chips.push(`<span class="chip acc">마감 <b>${p.end ? fmtMD(p.end) : p.date ? fmtMD(p.date) : selD ? fmtMD(selD) + ' (고른 날)' : '없음'}</b></span>`);
     if (p.repeat) chips.push('<span class="chip">매년</span>');
     if (p.every) chips.push(`<span class="chip">↻ ${EVERY_NAME[p.every]}${p.eom ? ' 말일' : ''}</span>`);
     const kk = S.gaKind && S.gaKind !== 'auto' ? S.gaKind : guessKind(p.text);
@@ -2485,7 +2487,7 @@ document.addEventListener('click', async ev => {
   const sw = ev.target.closest('.switch button'); if (sw){ go(sw.dataset.space === 'me' ? 'me' : 'grade'); return; }
   const tpl = ev.target.closest('[data-tpl]'); if (tpl){ S.newTpl = tpl.dataset.tpl; renderTplPicker(); return; }
   const colx = ev.target.closest('[data-colx]'); if (colx){ syncEditCols(); const c = S.editCols[+colx.dataset.colx]; c.hidden = !c.hidden; renderEditCols(); return; }
-  const cell = ev.target.closest('.cell'); if (cell){ S.selDate = cell.dataset.date; renderCal(); listenDaily(); renderDay(); renderGaPreview(); return; }
+  const cell = ev.target.closest('.cell'); if (cell){ S.selDate = cell.dataset.date; renderCal(); listenDaily(); renderDay(); renderGaPreview(); if (S.page === 'main' && innerWidth >= 1200 && S.canWrite) setTimeout(() => { const gi = $('#ga-input'); if (gi) gi.focus({preventScroll:true}); }, 0); return; }
   if (ev.target.closest('[data-close]')){ closeDlgs(); return; }
   const hl = ev.target.closest('[data-hold-link]'); if (hl){ S.taskFilter = 'hold'; $$('#task-filter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'hold')); setTimeout(renderTasks, 0); }
   const tf = ev.target.closest('#task-filter button'); if (tf){ S.taskFilter = tf.dataset.f; $$('#task-filter button').forEach(b => b.setAttribute('aria-pressed', b === tf)); renderTasks(); return; }
@@ -2669,6 +2671,7 @@ $('#ga-form').addEventListener('submit', async ev => {
   const p = parseLine(v);
   if (!p.text){ toast('내용을 함께 적어 주세요.'); return; }
   S.gaType = gaTypeOf(v, p);
+  if (S.gaType === 'task' && !p.date && S.selDate && S.selDate !== ymd(today())) p.date = S.selDate; /* 날짜를 골라 두고 적은 할 일은 그날이 마감 */
   const ok = S.gaType === 'event' ? await addEvent(p) : await addTask(Object.assign(p, S.gaKind && S.gaKind !== 'auto' ? {kind:S.gaKind} : {}));
   if (ok){
     $('#ga-input').value = ''; S.gaOverride = null; renderGaPreview();
@@ -4884,6 +4887,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '학년 공간 첫 화면: 달력에서 날짜를 누르면 왼쪽 위에 그날 일정·할 일이 뜨고, 바로 아래 넣기 칸 제목에 "→ 12월 9일(수)"처럼 그 날짜가 보여요. 날짜 없이 적으면 그날로 들어가요. "오늘"을 누르면 오늘 안내로 돌아와요.',
     '일정·할 일 넣기에서 [일정 | 할 일]을 고르지 않아도 돼요. "~까지", 제출·수합·작성처럼 끝내야 하는 말이 있으면 할 일(체크 칸)로, 아니면 일정으로 들어가요. 미리보기의 "일정으로/할 일로 들어가요"를 누르면 바꿔요. 나의 공간 입력칸도 같은 말이 있으면 #할일 없이 할 일로 들어가요.',
     '학년 공간 첫 화면을 바꿨어요: 오른쪽은 화면을 꽉 채운 큰 달력, 왼쪽 한 줄에 오늘 안내·일정 넣기·공지·학년 참고사항. 수업자료는 첫 화면에서 빼고 "수업자료" 탭에서 봐요.',
     '학년 공간 "일정 · 할 일 넣기"의 색 고르기를 자동·제출·행사·회의·업무·출장·기타만 남겨 줄였어요. 수업·평가, 학부모, 휴업·방학은 "자동"이 내용을 보고 정하고, 일정 고치기 창에서는 그대로 고를 수 있어요.',
