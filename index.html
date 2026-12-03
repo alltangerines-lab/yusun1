@@ -1683,28 +1683,25 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 }
 
 @media (min-width:1000px){
-  /* 나의 공간 첫 화면: 맨 위 요약 한 줄 | 왼쪽 적기·이 날 기록·메모·우리 학년, 가운데 날짜·수업 계획·업무 메모 | 오른쪽 학생(맨 위부터) */
-  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(300px,1fr) minmax(0,1.7fr) minmax(320px,1fr);gap:10px;align-items:start}
+  /* 나의 공간 첫 화면: 맨 위 요약(오늘·내 할 일) | 왼쪽 적기·이 날 기록·메모·우리 학년, 가운데 날짜·수업 계획·업무 메모 | 오른쪽 학생(맨 위부터) */
+  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(300px,1fr) minmax(0,1.7fr) minmax(320px,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);gap:10px;align-items:start}
+  #v-me #me-top:has(> #me-row2.docked) > #me-row2{display:contents}
+  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1 / span 2;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr)) !important;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > .summary > .sum:nth-child(n+3){display:none}
+  #v-me #me-top:has(> #me-row2.docked) .stu-dock{grid-column:3;grid-row:1 / -1;position:sticky;top:12px}
+  #v-me #me-top:has(> #me-row2.docked) .mr-input{grid-column:1;grid-row:2;margin:0 !important}
+  #v-me #me-top:has(> #me-row2.docked) .mr-memo{grid-column:1;grid-row:3;margin:0 !important}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1;grid-row:4;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr !important}
+  #v-me #me-top:has(> #me-row2.docked) #me-main{grid-column:2;grid-row:2 / span 3;margin:0;align-self:stretch}
   #v-me #me-top:has(> #me-row2.docked) > .summary{gap:10px}
   #v-me #me-top:has(> #me-row2.docked) > .summary .sum{padding:8px 12px;gap:3px}
   #v-me #me-top:has(> #me-row2.docked) .card-h{padding:10px 14px 6px}
   #v-me #me-top:has(> #me-row2.docked) .card-b{padding:0 14px 12px}
   #v-me #me-top:has(> #me-row2.docked) .mr-input .card-b{padding-top:12px !important}
   #v-me #me-top:has(> #me-row2.docked) .stu-dock{padding:10px 12px !important;gap:8px !important}
-  #v-me #me-top:has(> #me-row2.docked) #me-main{align-self:stretch}
-  #v-me #me-top:has(> #me-row2.docked) .stu-dock{align-self:stretch !important;position:static !important}
-  #v-me #me-top:has(> #me-row2.docked) .stu-dock > .db-col{position:sticky;top:12px}
   #v-me #me-top:has(> #me-row2.docked) #me-main .panel{padding:12px 14px}
   #v-me:has(#me-row2.docked) .space-intro{margin-bottom:8px}
-  #v-me #me-top:has(> #me-row2.docked) .notes-empty, #v-me #me-top:has(> #me-row2.docked) #notes .empty{padding:10px}
-  #v-me #me-top:has(> #me-row2.docked) > #me-row2{display:contents}
-  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1 / span 2;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr)) !important;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) .stu-dock{grid-column:3;grid-row:1 / span 4;position:sticky;top:12px}
-  #v-me #me-top:has(> #me-row2.docked) .mr-input{grid-column:1;grid-row:2;margin:0 !important}
-  #v-me #me-top:has(> #me-row2.docked) .mr-memo{grid-column:1;grid-row:3;margin:0 !important}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1 / span 2;grid-row:4;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr 1fr !important}
-  #v-me #me-top:has(> #me-row2.docked) #me-main{grid-column:2;grid-row:2 / span 2;margin:0}
   #mr-log .jlog-box{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
   #mr-dmemo .dmemo-box{margin-top:12px;display:grid;gap:4px}
 }
@@ -2944,7 +2941,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@df4a9391be775e9436b1978966b3d1729e3bb74d/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@2a16b30b15fadb4e81e2d51e693d98c9678ea9e0/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
