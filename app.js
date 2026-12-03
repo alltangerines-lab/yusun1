@@ -956,11 +956,13 @@ function guessKind(t){
 const evKind = e => (EV_KINDS.some(k => k[0] === e.kind) ? e.kind : guessKind(e.title));
 const tkKind = t => (EV_KINDS.some(k => k[0] === t.kind) ? t.kind : guessKind(t.title));
 const kindName = k => (EV_KINDS.find(x => x[0] === k) || ['', '기타'])[1];
+/* 고르기 단추는 자주 쓰는 것만 (나머지 색은 '자동'이 내용을 보고 정해요) */
+const KIND_PICK = ['submit', 'event', 'meet', 'work', 'trip', 'etc'];
 function renderKindPick(){
   const el = $('#ga-kind'); if (!el) return;
   el.hidden = false;
   const cur = S.gaKind || 'auto';
-  el.innerHTML = `<button type="button" data-kind="auto" aria-pressed="${cur === 'auto'}" title="내용을 보고 색을 정해요">자동</button>` + EV_KINDS.map(([k, n]) => `<button type="button" class="k-${k}" data-kind="${k}" aria-pressed="${cur === k}" title="${n}"><i></i>${n}</button>`).join('');
+  el.innerHTML = `<button type="button" data-kind="auto" aria-pressed="${cur === 'auto'}" title="내용을 보고 색을 정해요">자동</button>` + EV_KINDS.filter(([k]) => KIND_PICK.includes(k) || k === cur).map(([k, n]) => `<button type="button" class="k-${k}" data-kind="${k}" aria-pressed="${cur === k}" title="${n}"><i></i>${n.split('·')[0]}</button>`).join('');
   const ex = renderKindPick.ex = renderKindPick.ex || $('.addcard .ga-ex'); if (ex) el.appendChild(ex); /* 공문에서 뽑기는 '기타' 바로 옆에 */
 }
 function renderCal(){
@@ -4874,6 +4876,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '학년 공간 "일정 · 할 일 넣기"의 색 고르기를 자동·제출·행사·회의·업무·출장·기타만 남겨 줄였어요. 수업·평가, 학부모, 휴업·방학은 "자동"이 내용을 보고 정하고, 일정 고치기 창에서는 그대로 고를 수 있어요.',
     '알림장 "크게 보기"가 새 창으로 연 교실 도구나 전체 화면에서 안 보이던 것을 고쳤어요.',
     '아침 안내: 급식 칸은 내용만큼 보이고(안쪽 스크롤 없이), 시간표 칸이 남는 높이를 채워요.',
     '나의 공간 첫 화면: 칸 사이 회색 빈 곳을 줄였어요. 학생이 많아도 맨 위 요약 줄 아래가 벌어지지 않아요. 우리 학년은 왼쪽 메모 아래로, 오늘 학급 기록 요약은 왼쪽 이 날 기록과 겹쳐서 맨 위에서 뺐어요.',
