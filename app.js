@@ -302,6 +302,8 @@ async function spawnNext(kind, x){
     toast(`${EVERY_NAME[x.every]} 할 일이라 다음 차례(${fmtMD(n)})를 만들어 뒀어요.`);
   } catch (e){ wErr(e, kind === 'task'); }
 }
+/* 일정과 할 일 나누기: '~까지', 제출·수합처럼 내가 끝내야 하는 말이 있으면 할 일 */
+const TASKY_RE = /까지|기한|마감|제출|수합|작성|입력|회신|올리기|올려야|보내기|내기|내야|등록|챙기기|준비하기|해야|하기$/;
 function inferCat(text, tags, forced, hasStu){
   if (forced) return forced;
   for (const t of tags){ const n = t.replace(/\s/g, ''); if (CATS.includes(n)) return n; if (n === '할일' || n === '할것' || ['학급', '학년', '학교', '업무', '연수', '개인'].includes(n)) return '할일'; }
@@ -309,6 +311,7 @@ function inferCat(text, tags, forced, hasStu){
   if (/상담/.test(text)) return '상담';
   if (/학부모|어머니|아버지|보호자|전화|문자|연락|하이톡|알림톡/.test(text)) return '학부모';
   if (/다툼|싸움|싸웠|칭찬|사과|화해|생활지도|다쳐|다침|보건실|울었|놀림/.test(text)) return '생활';
+  if (!hasStu && TASKY_RE.test(text)) return '할일';
   if (/수업|단원|진도|평가|과제|숙제|받아쓰기/.test(text)) return '수업';
   return '메모';
 }
@@ -1533,12 +1536,15 @@ function renderDay(){
   renderDailyThumbs();
   $('#d-meta').innerHTML = d && d.updatedAt ? `마지막 저장 ${author(d.updatedBy)} · <span class="mono">${new Date(d.updatedAt).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'})}</span>` : (S.dailyDirty ? '저장하지 않은 내용이 있어요' : '');
 }
+function gaAutoType(v, p){ return !p.time && TASKY_RE.test(v.replace(/\s+$/, '')) ? 'task' : 'event'; }
+function gaTypeOf(v, p){ return S.gaOverride || gaAutoType(v, p); }
 function renderGaPreview(){
   const v = $('#ga-input').value.trim();
-  if (!v){ $('#ga-preview').innerHTML = ''; return; }
-  const p = parseLine(v);
-  const chips = [];
-  if (S.gaType === 'event'){
+  if (!v){ $('#ga-preview').innerHTML = ''; S.gaOverride = null; return; }
+  const p = parseLine(v), ty = gaTypeOf(v, p);
+  S.gaType = ty;
+  const chips = [`<button type="button" class="chip ga-type ${ty}" data-gatype title="눌러서 ${ty === 'task' ? '일정' : '할 일'}로 바꾸기"><b>${ty === 'task' ? '할 일' : '일정'}</b>로 들어가요${S.gaOverride ? '' : ' (자동)'} ⇄</button>`];
+  if (ty === 'event'){
     chips.push(`<span class="chip acc">날짜 <b>${fmtMD(p.date || S.selDate)}${p.end ? ' ~ ' + fmtMD(p.end) : ''}</b>${p.date ? '' : ' (고른 날)'}</span>`);
     chips.push(`<span class="chip">시각 <b>${p.time || '종일'}</b></span>`);
     const kk = S.gaKind && S.gaKind !== 'auto' ? S.gaKind : guessKind(p.text);
@@ -2662,9 +2668,10 @@ $('#ga-form').addEventListener('submit', async ev => {
   const v = $('#ga-input').value.trim(); if (!v || !S.db) return;
   const p = parseLine(v);
   if (!p.text){ toast('내용을 함께 적어 주세요.'); return; }
+  S.gaType = gaTypeOf(v, p);
   const ok = S.gaType === 'event' ? await addEvent(p) : await addTask(Object.assign(p, S.gaKind && S.gaKind !== 'auto' ? {kind:S.gaKind} : {}));
   if (ok){
-    $('#ga-input').value = ''; renderGaPreview();
+    $('#ga-input').value = ''; S.gaOverride = null; renderGaPreview();
     const d = p.date || (S.gaType === 'event' ? S.selDate : null);
     toast(S.gaType === 'event' ? `${fmtMD(d)}${p.end ? ' ~ ' + fmtMD(p.end) : ''} 일정에 넣었어요.` : '할 일에 넣었어요.');
     if (d){ const dd = fromYmd(d); if (dd.getMonth() !== S.month.getMonth() || dd.getFullYear() !== S.month.getFullYear()){ S.month = new Date(dd.getFullYear(), dd.getMonth(), 1); renderCal(); } }
@@ -2701,6 +2708,7 @@ document.addEventListener('change', async e => { const s0 = e.target.closest('[d
 $('#day-items').addEventListener('change', async e => { const s0 = e.target.closest('[data-ev-kind]'); if (!s0) return; try { await S.db.doc('events/' + s0.dataset.evKind).update({kind:s0.value}); } catch (er){ wErr(er, true); } });
 $('#cal-view').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; S.calView = b.dataset.v; try { localStorage.setItem('calView', S.calView); } catch (er){} renderCal(); });
 try { S.calView = localStorage.getItem('calView') || 'month'; } catch (e){ S.calView = 'month'; }
+$('#ga-preview').addEventListener('click', e => { const b = e.target.closest('[data-gatype]'); if (!b) return; S.gaOverride = S.gaType === 'task' ? 'event' : 'task'; renderGaPreview(); $('#ga-input').focus(); });
 $('#ga-kind').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return; S.gaKind = b.dataset.kind; renderKindPick(); renderGaPreview(); });
 $('#cal-today').onclick = () => { const d = today(); S.month = new Date(d.getFullYear(), d.getMonth(), 1); S.selDate = ymd(d); renderCal(); if (S.db) listenDaily(); renderDay(); };
 
@@ -4876,6 +4884,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '일정·할 일 넣기에서 [일정 | 할 일]을 고르지 않아도 돼요. "~까지", 제출·수합·작성처럼 끝내야 하는 말이 있으면 할 일(체크 칸)로, 아니면 일정으로 들어가요. 미리보기의 "일정으로/할 일로 들어가요"를 누르면 바꿔요. 나의 공간 입력칸도 같은 말이 있으면 #할일 없이 할 일로 들어가요.',
     '학년 공간 첫 화면을 바꿨어요: 오른쪽은 화면을 꽉 채운 큰 달력, 왼쪽 한 줄에 오늘 안내·일정 넣기·공지·학년 참고사항. 수업자료는 첫 화면에서 빼고 "수업자료" 탭에서 봐요.',
     '학년 공간 "일정 · 할 일 넣기"의 색 고르기를 자동·제출·행사·회의·업무·출장·기타만 남겨 줄였어요. 수업·평가, 학부모, 휴업·방학은 "자동"이 내용을 보고 정하고, 일정 고치기 창에서는 그대로 고를 수 있어요.',
     '알림장 "크게 보기"가 새 창으로 연 교실 도구나 전체 화면에서 안 보이던 것을 고쳤어요.',
