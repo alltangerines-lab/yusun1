@@ -4871,8 +4871,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.24';
+const APP_VERSION = '2.25';
 const CHANGELOG = [
+  ['2.25', '12월 3일', [
+    '교실 도구를 누르면 사용 안내처럼 새 창(새 탭)으로 열려요. 교무수첩 화면은 그대로 두고 교실 화면에는 도구만 띄워 둘 수 있어요. 새 창의 "닫기"는 그 창을 닫아요.'
+  ]],
   ['2.24', '12월 2일', [
     '타이머: 큰 숫자를 눌러 바로 시간을 고쳐요 (7 → 7분, 2:30 → 2분 30초). 아래 분 맞추기 칸은 없앴어요. 도는 중에 고치면 새 시간으로 이어서 돌아요.',
     '타이머: 시작한 뒤에도 맨 위 "무엇을 하는 시간인가요?"를 눌러 적거나 고칠 수 있어요 (비어 있으면 마우스를 올릴 때만 흐리게 보여요).',
@@ -6692,8 +6695,25 @@ $('#teams').addEventListener('change', e => {
 });
 $('#score-n').addEventListener('change', renderTeams);
 $('#score-reset').onclick = () => { const st = teamsState().map(t => Object.assign(t, {pts:0})); lsSet('score-teams', st); renderTeams(); };
-$('#open-tools').onclick = () => { $('#tools').hidden = false; showTool(T.tool); timerDraw(); };
-$('#tools-close').onclick = async () => { $('#tools').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} };
+/* 교실 도구는 사용 안내처럼 새 창으로 열어요 (구글 웹 앱에서). 새 창을 못 열면 지금처럼 이 화면 위에 열어요. */
+const TOOLS_ONLY = { on:false };
+function openToolsHere(t){ $('#tools').hidden = false; showTool(t || T.tool); timerDraw(); }
+$('#open-tools').onclick = () => {
+  const w = window.__gasWho || {}, base = (w.appUrl && /\/(exec|dev)$/.test(w.appUrl)) ? w.appUrl : '';
+  if (window.gasRun && base && !TOOLS_ONLY.on){
+    /* 구글 계정이 여러 개 로그인돼 있어도 지금 계정으로 열리게 authuser를 붙여요 */
+    const win = window.open(base + '?tools=' + encodeURIComponent(T.tool || 'morn') + (w.email ? '&authuser=' + encodeURIComponent(w.email) : ''), 'gyomu-tools');
+    if (win){ try { win.focus(); } catch (e){} return; }
+  }
+  openToolsHere();
+};
+/* 새 창으로 열린 교실 도구: 도구만 꽉 차게, 닫기는 창 닫기 */
+try { if (window.google && google.script && google.script.url) google.script.url.getLocation(l => {
+  const t = ((l && l.parameter) || {}).tools; if (!t) return;
+  TOOLS_ONLY.on = true; document.body.classList.add('tools-only'); document.title = '교실 도구 · ' + document.title;
+  openToolsHere(['morn', 'note', 'timer', 'pick', 'order', 'dice', 'seat', 'score'].includes(t) ? t : 'morn');
+}); } catch (e){}
+$('#tools-close').onclick = async () => { if (TOOLS_ONLY.on){ try { window.top.close(); } catch (e){} try { window.close(); } catch (e){} } $('#tools').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} };
 $('#tools-full').onclick = () => { const on = $('#tools').classList.toggle('focus'); $('#tools-full').textContent = on ? '도구 줄 보이기' : '전체 화면'; };
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (!$('#big').hidden) $('#big-close').click(); else if (!$('#tools').hidden && $$('.overlay').every(o => o.hidden)) $('#tools-close').click(); else closeDlgs(); } });
