@@ -652,7 +652,7 @@ async function removeImg(key, i){
 function openLightbox(src){ if (!src) return; $('#lb-img').src = src; $('#lightbox').hidden = false; }
 
 /* ---------- pages (tabs) ---------- */
-const GPAGES = [['grade','오늘','main'],['calendar','달력','calendar'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster']];
+const GPAGES = [['grade','오늘','main'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster']];
 const MPAGES = [['me','학급일지','day'],['me-plan','수업 계획','plan'],['me-eval','평가','eval'],['me-roster','학생명부','roster'],['me-todo','할 일','todo'],['me-stu','학생별','stu'],['me-cns','상담일지','cns'],['me-att','출석부','att'],['me-sheet','체크리스트','sheet'],['me-tt','시간표','tt'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const JPAGES = [['me','수업일지','jday'],['me-jprog','진도표','jprog'],['me-jcls','반별 명렬','jcls'],['me-jtt','시간표·시수','jtt'],['me-todo','할 일','todo'],['me-cns','상담일지','cns'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const isJD = () => !!(S.profile && S.profile.role === 'jd');
@@ -703,7 +703,7 @@ function applyRoute(r){
   if (!m && (MPAGES.concat(JPAGES)).some(x => x[0] === r)){ if (!S.profileLoaded && !S.pendDone) S.pendRoute = r; r = 'me'; m = curMP()[0]; redirected = true; try { history.replaceState(null, '', '#me'); } catch (e){} }
   if (m){ space = 'me'; S.meTab = m[2]; }
   else if (g){ page = g[2]; if (r === 'links') S.linkSubj = 'all'; }
-  else if (r === 'daily'){ r = 'calendar'; page = 'calendar'; }
+  else if (r === 'daily' || r === 'calendar'){ r = 'grade'; try { history.replaceState(null, '', '#grade'); } catch (e){} } /* 달력 탭은 첫 화면으로 합침 */
   else if (/^links-[a-z]+$/.test(r) && SUBJ.some(x => 'links-' + x[0] === r)){ page = 'links'; S.linkSubj = r.slice(6); }
   else if (/^t-[A-Za-z0-9_-]+$/.test(r)){ page = 'tab'; if (S.tabId !== r.slice(2) || S.tabMine){ S.tabMine = false; S.tabId = r.slice(2); listenRows(); } }
   else if (/^m-[A-Za-z0-9_-]+$/.test(r)){ space = 'me'; S.meTab = 'ctab'; if (S.tabId !== r.slice(2) || !S.tabMine){ S.tabMine = true; S.tabId = r.slice(2); listenRows(); } }
@@ -1513,7 +1513,7 @@ document.addEventListener('keydown', e => {
 const evOn = k => S.events.filter(e => e.date === k || (e.end && e.date < k && k <= e.end));
 const evSpan = e => e.end && e.end > e.date ? `${mdShort(e.date)}~${mdShort(e.end)}` : '';
 function renderDay(){
-  const dp = document.querySelector('.daypanel'); if (dp) dp.classList.toggle('is-today', S.selDate === ymd(today()));
+  const dp = document.querySelector('.daypanel'); if (dp) dp.classList.toggle('is-today', S.selDate === ymd(today()) && !S.dayOpen);
   const gf = $('#ga-for'); if (gf){ const sd = S.selDate && S.selDate !== ymd(today()) ? fromYmd(S.selDate) : null; gf.textContent = sd ? `→ ${sd.getMonth() + 1}월 ${sd.getDate()}일(${WD[sd.getDay()]})` : ''; }
   const k = S.selDate;
   $('#day-title').textContent = fmtLong(k);
@@ -1527,7 +1527,7 @@ function renderDay(){
       <div class="meta"><span class="chip acc">${esc(clsLabel(e.who || '전체'))}</span>${S.canWrite ? `<select class="ksel" data-ev-kind="${e.id}" aria-label="일정 색 바꾸기">${EV_KINDS.map(([k, n]) => `<option value="${k}" ${kd === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${kindName(kd)}</span>`}</div></div>
       <div class="acts">${calBtn('ev:' + e.id)}${S.canWrite ? `<button type="button" class="btn small" data-act="event-edit" data-id="${e.id}">고치기</button><button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="event-del" data-id="${e.id}">${armed ? '정말 삭제' : '삭제'}</button>` : ''}</div></div>`;
   }).concat(tks.map(taskRow));
-  $('#day-items').innerHTML = rows.length ? rows.join('') : `<p class="empty">이 날 학년 일정이 없어요.${S.canWrite ? ' 위 칸에 날짜 없이 적으면 이 날에 들어가요.' : ''}</p>`;
+  $('#day-items').innerHTML = rows.length ? rows.join('') : `<p class="empty">이 날 학년 일정이 없어요.${S.canWrite ? ' 아래 넣기 칸에 적으면 이 날에 들어가요.' : ''}</p>`;
   const d = S.daily;
   if (!S.dailyDirty){
     $('#d-plan').value = d ? (d.plan || '') : '';
@@ -2487,7 +2487,7 @@ document.addEventListener('click', async ev => {
   const sw = ev.target.closest('.switch button'); if (sw){ go(sw.dataset.space === 'me' ? 'me' : 'grade'); return; }
   const tpl = ev.target.closest('[data-tpl]'); if (tpl){ S.newTpl = tpl.dataset.tpl; renderTplPicker(); return; }
   const colx = ev.target.closest('[data-colx]'); if (colx){ syncEditCols(); const c = S.editCols[+colx.dataset.colx]; c.hidden = !c.hidden; renderEditCols(); return; }
-  const cell = ev.target.closest('.cell'); if (cell){ S.selDate = cell.dataset.date; renderCal(); listenDaily(); renderDay(); renderGaPreview(); if (S.page === 'main' && innerWidth >= 1200 && S.canWrite) setTimeout(() => { const gi = $('#ga-input'); if (gi) gi.focus({preventScroll:true}); }, 0); return; }
+  const cell = ev.target.closest('.cell'); if (cell){ S.dayOpen = true; S.selDate = cell.dataset.date; renderCal(); listenDaily(); renderDay(); renderGaPreview(); if (S.page === 'main' && innerWidth >= 1200 && S.canWrite) setTimeout(() => { const gi = $('#ga-input'); if (gi) gi.focus({preventScroll:true}); }, 0); return; }
   if (ev.target.closest('[data-close]')){ closeDlgs(); return; }
   const hl = ev.target.closest('[data-hold-link]'); if (hl){ S.taskFilter = 'hold'; $$('#task-filter button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === 'hold')); setTimeout(renderTasks, 0); }
   const tf = ev.target.closest('#task-filter button'); if (tf){ S.taskFilter = tf.dataset.f; $$('#task-filter button').forEach(b => b.setAttribute('aria-pressed', b === tf)); renderTasks(); return; }
@@ -3164,7 +3164,7 @@ const shiftDay = n => {
 };
 $('#day-prev').onclick = () => shiftDay(-1);
 $('#day-next').onclick = () => shiftDay(1);
-$('#day-today').onclick = () => { S.selDate = ymd(addDays(today(), 0)); shiftDay(0); };
+$('#day-today').onclick = () => { S.dayOpen = false; S.selDate = ymd(addDays(today(), 0)); shiftDay(0); };
 
 /* ---------- print (구글 버전에서만) ---------- */
 function printDoc(html){
@@ -4443,7 +4443,7 @@ $('#sr-results').addEventListener('click', e => {
   else if (g.t === 'me') go('me');
   else if (g.t === 'sheet') go('me-sheet');
   else if (g.t === 'ros'){ go('roster'); setTimeout(() => { const c = $(`#ros-g [data-cls="${g.c}"]`); if (c) c.click(); }, 0); }
-  else if (g.t === 'gday'){ go('calendar'); S.selDate = g.k; S.month = new Date(fromYmd(g.k).getFullYear(), fromYmd(g.k).getMonth(), 1); if (S.db) listenDaily(); renderCal(); renderDay(); }
+  else if (g.t === 'gday'){ go('grade'); S.dayOpen = true; S.selDate = g.k; S.month = new Date(fromYmd(g.k).getFullYear(), fromYmd(g.k).getMonth(), 1); if (S.db) listenDaily(); renderCal(); renderDay(); }
   else if (g.t === 'route') go(g.r);
   else go(g.t);
   window.scrollTo(0, 0);
@@ -4887,6 +4887,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '학년 공간 "달력" 탭을 없애고 첫 화면으로 합쳤어요. 첫 화면 달력에서 날짜를 누르면(오늘 포함) 왼쪽 위에 그날 일정·할 일이 떠서 바로 고치기·지우기를 하고, 아래 칸에 그날 일정을 넣어요. [오늘]을 누르면 원래대로 돌아와요.',
     '학년 공간 첫 화면: 달력에서 날짜를 누르면 왼쪽 위에 그날 일정·할 일이 뜨고, 바로 아래 넣기 칸 제목에 "→ 12월 9일(수)"처럼 그 날짜가 보여요. 날짜 없이 적으면 그날로 들어가요. "오늘"을 누르면 오늘 안내로 돌아와요.',
     '일정·할 일 넣기에서 [일정 | 할 일]을 고르지 않아도 돼요. "~까지", 제출·수합·작성처럼 끝내야 하는 말이 있으면 할 일(체크 칸)로, 아니면 일정으로 들어가요. 미리보기의 "일정으로/할 일로 들어가요"를 누르면 바꿔요. 나의 공간 입력칸도 같은 말이 있으면 #할일 없이 할 일로 들어가요.',
     '학년 공간 첫 화면을 바꿨어요: 오른쪽은 화면을 꽉 채운 큰 달력, 왼쪽 한 줄에 오늘 안내·일정 넣기·공지·학년 참고사항. 수업자료는 첫 화면에서 빼고 "수업자료" 탭에서 봐요.',
