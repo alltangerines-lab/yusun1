@@ -667,6 +667,9 @@ table.ttw{border-collapse:collapse;width:100%;font-size:13.5px}
 .ttw td.off input{color:var(--holiday);font-weight:700}
 .ttw .dayact{border:0;background:none;color:var(--muted);font-size:11px;padding:2px 4px;text-decoration:underline}
 .offday{margin:0;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--holiday) 10%,var(--surface));color:var(--holiday);font-weight:700}
+.chip.ga-type{cursor:pointer;border:1px solid var(--line);font:inherit;font-size:12px}
+.chip.ga-type.task{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 35%,transparent)}
+.chip.ga-type.event{background:var(--accent-soft);color:var(--accent)}
 .chip.school{background:color-mix(in srgb,var(--c-cls) 14%,transparent);color:var(--c-cls)}
 .tt-all{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 table.tto{border-collapse:collapse;font-size:12px;width:100%;font-variant-numeric:tabular-nums}
@@ -1814,16 +1817,16 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
           <div class="card-h"><h2>일정 · 할 일 넣기</h2></div>
           <div class="card-b quick addbar">
             <div class="row">
-              <div class="seg" role="group" aria-label="추가할 종류">
+              <div class="seg" role="group" aria-label="추가할 종류" hidden>
                 <button type="button" id="ga-event" aria-pressed="true">일정</button>
                 <button type="button" id="ga-task" aria-pressed="false">할 일</button>
               </div>
-              <span class="hint grow" id="ga-hint">날짜·시각은 글로 적으면 알아서 나눠요. 날짜가 없으면 고른 날에 들어가요.</span>
+              <span class="hint grow" id="ga-hint">적은 글을 보고 일정인지 할 일인지 알아서 나눠요. "~까지", 제출·수합처럼 끝내야 하는 일은 할 일(체크 칸)로 들어가요. 아래 미리보기를 눌러 바꿀 수 있어요.</span>
               <div class="kind-pick" id="ga-kind" role="group" aria-label="일정 색"></div>
               <button type="button" class="btn small ga-ex" data-act="extract" data-to="event">공문·메시지에서 뽑기</button>
             </div>
             <form class="line" id="ga-form">
-              <input type="text" id="ga-input" autocomplete="off" placeholder="예: 11/20 8:40 3학년 현장체험학습">
+              <input type="text" id="ga-input" autocomplete="off" placeholder="예: 11/20 8:40 현장체험학습 · 12/5까지 계획서 제출">
               <button class="btn primary" type="submit">추가</button>
             </form>
             <label class="hint gas-only calalso" for="cal-also-g"><input type="checkbox" id="cal-also-g"> 내 구글 캘린더에도 넣기 (나에게만)</label>
@@ -2945,7 +2948,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@d40ec5fd2bb3b75313bd6a27e99691483b4593a7/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@0ccc891e524b8259f9febd4d2723ac99c2374f62/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
