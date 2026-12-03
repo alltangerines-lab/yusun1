@@ -505,6 +505,20 @@ table.plan{border-collapse:collapse;width:100%;font-size:13px}
 .plan input{border:0;border-radius:6px;padding:5px 6px;background:transparent;min-width:70px}
 .plan input:hover,.plan input:focus{background:var(--surface-2)}
 .plan .lunch td{background:color-mix(in srgb,var(--ok) 13%,var(--surface));color:var(--ok);font-weight:600;font-size:12px;text-align:center;letter-spacing:.2em}
+/* 수업 계획: 교시마다 카드 (가로 한 줄) */
+.pstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:4px 0 12px}
+.pstrip .pc{border:1px solid var(--line);border-radius:10px;padding:7px 8px 8px;background:var(--surface);display:grid;gap:3px;align-content:start;min-width:0}
+.pstrip .pc:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.pstrip .pc.empty{background:color-mix(in srgb,var(--surface-2) 55%,var(--surface))}
+.pstrip .pn{font-size:11.5px;color:var(--muted);font-family:var(--mono);justify-self:start;padding-left:4px}
+.pstrip input,.pstrip textarea{border:0;background:transparent;padding:2px 4px;border-radius:6px;width:100%;min-width:0;font:inherit}
+.pstrip input:hover,.pstrip textarea:hover,.pstrip input:focus,.pstrip textarea:focus{background:var(--surface-2);outline:none}
+.pstrip .ps{font-weight:700;font-size:15.5px}
+.pstrip .pt{font-size:13px;resize:none;line-height:1.4;min-height:2.9em}
+.pstrip .pp{font-size:12px;color:var(--warn)}
+.pstrip .pp::placeholder{color:var(--muted);opacity:.6}
+.pstrip .pc.lunch{background:color-mix(in srgb,var(--ok) 13%,var(--surface));color:var(--ok);font-weight:700;display:grid;place-items:center;letter-spacing:.2em;border-color:transparent;max-width:70px;font-size:13px;align-content:center;writing-mode:vertical-rl;text-orientation:upright}
+@media (min-width:1100px){.pstrip{grid-template-columns:repeat(var(--l1,3),minmax(0,1fr)) 56px repeat(var(--l2,3),minmax(0,1fr))}.pstrip.nolunch{grid-template-columns:repeat(6,minmax(0,1fr))}}
 #plan th{text-align:center}
 #plan th:nth-child(2),#plan tr:not(.lunch) td:nth-child(2){width:96px}
 #plan th:nth-child(3),#plan tr:not(.lunch) td:nth-child(3){width:50%}
@@ -1608,11 +1622,6 @@ body.ro .w-only{display:none!important}
   body[data-page="main"] #v-grade .grid2 > .col:first-child > .pg-daily{grid-column:2;grid-row:1}
   body[data-page="main"] #v-grade .grid2 > .col:first-child > .addcard{grid-column:2;grid-row:2}
   /* 나의 공간: 오늘·할 일·우리 학년 | 메모·입력·학급일지 | 학생 */
-  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(300px,0.78fr) minmax(0,3fr);gap:16px;align-items:start}
-  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1;grid-row:1;grid-template-columns:1fr !important;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1;grid-row:2;margin:0}
-  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr !important}
-  #v-me #me-top:has(> #me-row2.docked) > #me-row2{grid-column:2;grid-row:1 / span 3;margin:0;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) !important}
   /* 학년 첫 화면 맨 위: 끝낼 일을 오늘 일정 아래 한 줄로 */
   body[data-page="main"] .today-hero{grid-template-columns:112px minmax(0,1fr) !important;grid-template-rows:auto auto}
   body[data-page="main"] .today-hero .th-date{grid-row:1 / span 2}
@@ -1669,6 +1678,20 @@ body[data-space="grade"][data-page="main"] .addcard .quick{gap:6px}
 body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7px 10px;font-size:14px}
 }
 
+@media (min-width:1000px){
+  /* 나의 공간 첫 화면: 맨 위 수업 계획(가로) | 아래 왼쪽 적기·이 날 기록, 가운데 메모·업무 메모 | 오른쪽 학생(맨 위부터) */
+  #v-me #me-top:not([hidden]):has(> #me-row2.docked){display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,.92fr);gap:16px;align-items:start}
+  #v-me #me-top:has(> #me-row2.docked) > #me-row2{display:contents}
+  #v-me #me-top:has(> #me-row2.docked) #me-main{grid-column:1 / span 2;grid-row:1;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) .mr-input{grid-column:1;grid-row:2;margin:0 !important}
+  #v-me #me-top:has(> #me-row2.docked) .mr-memo{grid-column:2;grid-row:2;margin:0 !important}
+  #v-me #me-top:has(> #me-row2.docked) .stu-dock{grid-column:3;grid-row:1 / span 4;position:sticky;top:12px}
+  #v-me #me-top:has(> #me-row2.docked) > .summary{grid-column:1 / span 2;grid-row:3;grid-template-columns:repeat(3,minmax(0,1fr)) !important;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade{grid-column:1 / span 2;grid-row:4;margin:0}
+  #v-me #me-top:has(> #me-row2.docked) > #me-grade .mg-cols{grid-template-columns:1fr 1fr !important}
+  #mr-log .jlog-box{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+  #mr-dmemo .dmemo-box{margin-top:12px;display:grid;gap:4px}
+}
 </style>
 
 <header class="top">
@@ -1984,7 +2007,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
       <div class="me-row2" id="me-row2">
       <div class="card mr-memo" style="margin-bottom:16px">
         <div class="card-h"><h2>메모</h2><span class="grow"></span><button type="button" class="btn small" id="note-done-btn" aria-expanded="false" hidden></button><button type="button" class="btn small" id="note-add">+ 메모</button></div>
-        <div class="card-b"><div class="notes" id="notes"></div><div class="notes-done" id="notes-done" hidden></div></div>
+        <div class="card-b"><div class="notes" id="notes"></div><div class="notes-done" id="notes-done" hidden></div><div id="mr-dmemo"></div></div>
       </div>
 
       <div class="card mr-input" style="margin-bottom:16px">
@@ -1998,6 +2021,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
           <div class="preview" id="j-preview"></div>
           <div class="row"><button type="button" class="btn small" data-pick="j">사진</button></div>
           <div class="thumbs" id="j-thumbs"></div>
+          <div id="mr-log"></div>
         </div>
       </div>
       <div class="card stu-dock" id="stu-dock" hidden></div>
@@ -2056,12 +2080,12 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
               <h3 class="sub">수업 계획 <span class="hint" id="plan-src">과목은 시간표에서 가져와요</span> <a class="openlink golink" href="#me-plan">크게 쓰기</a></h3>
               <p class="offday" id="plan-off" hidden></p>
               <div class="attline" id="school-ev"></div>
-              <div class="tablewrap"><table class="plan" id="plan"></table></div>
-              <label class="f" for="day-memo">업무 메모</label>
-              <textarea id="day-memo" rows="3" placeholder="예: 현장체험학습 신청서 오늘까지 제출"></textarea>
-              <h3 class="sub" style="margin-top:6px">이 날 기록</h3>
+              <div class="pstrip" id="plan"></div>
+              <div id="dmemo-box" class="dmemo-box"><label class="f" for="day-memo">업무 메모</label>
+              <textarea id="day-memo" rows="3" placeholder="예: 현장체험학습 신청서 오늘까지 제출"></textarea></div>
+              <div id="jlog-box" class="jlog-box"><h3 class="sub" style="margin-top:6px">이 날 기록</h3>
               <div class="attline" id="j-att"></div>
-              <div class="list" id="j-list"></div>
+              <div class="list" id="j-list"></div></div>
             </div>
             <div class="db-col" id="stu-col">
               <div class="row"><h3 class="sub" style="margin:0">학생</h3><span class="grow"></span><label class="hint" for="chk-name">체크 칸 이름</label><input type="text" id="chk-name" style="width:110px" placeholder="과제" autocomplete="off"></div>
@@ -2904,7 +2928,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@9609d9b25d7b5dbcc7efac93d18c6b23eac827f2/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@95cae31d632d1c4e53292b5ee3621ffa02924d8c/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
 
 </body>
 </html>
