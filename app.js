@@ -2246,10 +2246,10 @@ function renderMe(){
 function renderAll(){ renderGrade(); if (S.space === 'me') renderMe(); fitGrade(); }
 /* 학년 공간 첫 화면: 남은 화면 높이에 딱 맞춰요 (위쪽 높이가 바뀌어도 전체 스크롤이 안 생기게) */
 function fitGrade(){
-  const g = $('#v-grade .grid2'); if (!g) return;
+  const g = $('#v-grade'); if (!g) return;
   if (!(S.space === 'grade' && document.body.dataset.page === 'main' && innerWidth >= 1200)){ if (g.style.getPropertyValue('--gh')) g.style.removeProperty('--gh'); return; }
   const top = g.getBoundingClientRect().top + scrollY, mb = parseFloat(getComputedStyle($('main.wrap') || document.body).paddingBottom) || 12;
-  const v = Math.max(420, Math.floor(innerHeight - top - mb - 2)) + 'px';
+  const v = Math.max(560, Math.floor(innerHeight - top - mb - 2)) + 'px';
   if (g.style.getPropertyValue('--gh') !== v) g.style.setProperty('--gh', v);
 }
 let fitRaf = 0;
@@ -4876,6 +4876,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '학년 공간 첫 화면을 바꿨어요: 오른쪽은 화면을 꽉 채운 큰 달력, 왼쪽 한 줄에 오늘 안내·일정 넣기·공지·학년 참고사항. 수업자료는 첫 화면에서 빼고 "수업자료" 탭에서 봐요.',
     '학년 공간 "일정 · 할 일 넣기"의 색 고르기를 자동·제출·행사·회의·업무·출장·기타만 남겨 줄였어요. 수업·평가, 학부모, 휴업·방학은 "자동"이 내용을 보고 정하고, 일정 고치기 창에서는 그대로 고를 수 있어요.',
     '알림장 "크게 보기"가 새 창으로 연 교실 도구나 전체 화면에서 안 보이던 것을 고쳤어요.',
     '아침 안내: 급식 칸은 내용만큼 보이고(안쪽 스크롤 없이), 시간표 칸이 남는 높이를 채워요.',
