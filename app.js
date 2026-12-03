@@ -1753,14 +1753,14 @@ function renderDayBoard(){
   const act = document.activeElement;
   if (!(act && act.closest('#plan'))){
     const plan = d.plan || [];
-    let h = '';
+    let h = '<thead><tr><th>교시</th><th>과목</th><th>주제</th><th>준비물 · 메모</th></tr></thead><tbody>';
     for (let i = 0; i < 6; i++){
       const p = plan[i] || {};
       const subj = p.s !== undefined && p.s !== null ? p.s : expand(tt[i]);
-      if (i === lunchAt()) h += '<div class="pc lunch" aria-hidden="true">점심</div>';
-      h += `<div class="pc ${subj ? '' : 'empty'}"><span class="pn">${i + 1}교시</span><input class="ps" id="pl-s-${i}" data-pl="s" data-i="${i}" value="${esc(subj)}" placeholder="${esc(expand(tt[i]) || '과목')}" aria-label="${i + 1}교시 과목"><textarea class="pt" id="pl-t-${i}" data-pl="t" data-i="${i}" rows="2" placeholder="주제" aria-label="${i + 1}교시 주제">${esc(p.t || '')}</textarea><input class="pp" id="pl-p-${i}" data-pl="p" data-i="${i}" value="${esc(p.p || '')}" placeholder="준비물" aria-label="${i + 1}교시 준비물"></div>`;
+      if (i === lunchAt()) h += '<tr class="lunch"><td colspan="4">점심</td></tr>';
+      h += `<tr><td>${i + 1}</td><td><input id="pl-s-${i}" data-pl="s" data-i="${i}" value="${esc(subj)}" placeholder="${esc(expand(tt[i]) || '과목')}" aria-label="${i + 1}교시 과목"></td><td><input id="pl-t-${i}" data-pl="t" data-i="${i}" value="${esc(p.t || '')}" aria-label="${i + 1}교시 주제"></td><td><input id="pl-p-${i}" data-pl="p" data-i="${i}" value="${esc(p.p || '')}" aria-label="${i + 1}교시 준비물·메모"></td></tr>`;
     }
-    $('#plan').innerHTML = h; const L = lunchAt(); $('#plan').classList.toggle('nolunch', !(L >= 1 && L <= 5)); $('#plan').style.setProperty('--l1', L); $('#plan').style.setProperty('--l2', 6 - L);
+    $('#plan').innerHTML = h + '</tbody>';
   }
   if (act !== $('#day-memo')) $('#day-memo').value = d.memo || '';
   if (act !== $('#chk-name')){ const di = dayChkItem(k); $('#chk-name').value = di ? (di.named ? di.name : '') : (d.checkName || ''); }
@@ -4874,7 +4874,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
-    '나의 공간 첫 화면을 새로 배치했어요: 맨 위에 그날 수업 계획이 교시 카드로 가로 한 줄, 아래 왼쪽은 적기 칸과 이 날 기록, 가운데는 메모와 업무 메모, 오른쪽은 학생 명단이 맨 위부터 쭉. 요약 카드와 우리 학년은 아래로 내려갔어요.',
+    '나의 공간 첫 화면을 새로 배치했어요: 맨 위에 요약(오늘·내 할 일·오늘 학급 기록) 한 줄, 왼쪽은 적기 칸과 이 날 기록·메모·우리 학년, 가운데는 날짜·수업 계획·업무 메모, 오른쪽은 학생 명단이 맨 위부터 쭉.',
     '교실 도구를 누르면 사용 안내처럼 새 창(새 탭)으로 열려요. 교무수첩 화면은 그대로 두고 교실 화면에는 도구만 띄워 둘 수 있어요. 새 창의 "닫기"는 그 창을 닫아요.'
   ]],
   ['2.24', '12월 2일', [
@@ -6792,9 +6792,10 @@ function placeStuCol(){
   if (want && col.parentElement !== dock){ dock.appendChild(col); row.appendChild(main); }
   else if (!want && col.parentElement !== board){ board.appendChild(col); placeStuCol.home.p.insertBefore(main, placeStuCol.home.n); }
   /* 넓은 화면: 업무 메모는 메모 칸 아래로, 이 날 기록은 적기 칸 아래로 */
-  const dm = $('#dmemo-box'), jl = $('#jlog-box'), dcol = $('#plan') && $('#plan').parentElement;
-  if (want){ if (dm.parentElement !== $('#mr-dmemo')) $('#mr-dmemo').appendChild(dm); if (jl.parentElement !== $('#mr-log')) $('#mr-log').appendChild(jl); }
-  else if (dcol){ if (dm.parentElement !== dcol) dcol.appendChild(dm); if (jl.parentElement !== dcol) dcol.appendChild(jl); }
+  const dm = $('#dmemo-box'), jl = $('#jlog-box'), dcol = $('#j-dayview > .db-col');
+  if (dcol && dm.parentElement !== dcol) dcol.appendChild(dm);
+  if (want){ if (jl.parentElement !== $('#mr-log')) $('#mr-log').appendChild(jl); }
+  else if (dcol && jl.parentElement !== dcol) dcol.appendChild(jl);
   dock.hidden = !want; row.classList.toggle('docked', want); board.classList.toggle('solo', want);
 }
 window.addEventListener('resize', () => { clearTimeout(placeStuCol.t); placeStuCol.t = setTimeout(placeStuCol, 150); });
