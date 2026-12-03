@@ -1525,7 +1525,7 @@ function renderDay(){
     const kd = evKind(e);
     return `<div class="li ${e.done ? 'done' : ''}"><span class="time">${evSpan(e) || e.time || '종일'}</span><div class="main"><div class="title">${S.canWrite ? `<button type="button" class="linkbtn" data-act="event-edit" data-id="${e.id}" title="눌러서 고치기"><span class="kdot k-${kd}"></span>${esc(e.title)}</button>` : `<span class="kdot k-${kd}"></span>${esc(e.title)}`}${kd === 'submit' ? ` <button type="button" class="btn small" data-act="event-done" data-id="${e.id}" ${S.canWrite ? '' : 'disabled'}>${e.done ? '제출함 ✓' : '제출 끝냄'}</button>` : ''}</div>
       <div class="meta"><span class="chip acc">${esc(clsLabel(e.who || '전체'))}</span>${S.canWrite ? `<select class="ksel" data-ev-kind="${e.id}" aria-label="일정 색 바꾸기">${EV_KINDS.map(([k, n]) => `<option value="${k}" ${kd === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${kindName(kd)}</span>`}</div></div>
-      <div class="acts">${calBtn('ev:' + e.id)}${S.canWrite ? `<button type="button" class="btn small" data-act="event-edit" data-id="${e.id}">고치기</button><button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="event-del" data-id="${e.id}">${armed ? '정말 삭제' : '삭제'}</button>` : ''}</div></div>`;
+      <div class="acts ic-acts">${gcalOn() && gcalHas('ev:' + e.id) ? '<span class="ic-cal" title="내 구글 캘린더에 넣었어요">📅</span>' : ''}${S.canWrite ? `<button type="button" class="ic" data-act="event-edit" data-id="${e.id}" title="고치기 (캘린더 보내기도 여기서)" aria-label="고치기">✎</button><button type="button" class="ic x ${armed ? 'armed' : ''}" data-act="event-del" data-id="${e.id}" title="${armed ? '한 번 더 누르면 지워요' : '지우기'}" aria-label="지우기">${armed ? '지울까요?' : '×'}</button>` : calBtn('ev:' + e.id)}</div></div>`;
   }).concat(tks.map(taskRow));
   $('#day-items').innerHTML = rows.length ? rows.join('') : `<p class="empty">이 날 학년 일정이 없어요.${S.canWrite ? ' 아래 넣기 칸에 적으면 이 날에 들어가요.' : ''}</p>`;
   const d = S.daily;
@@ -2494,7 +2494,7 @@ document.addEventListener('click', async ev => {
   const tab = ev.target.closest('#me-tabs button'); if (tab){ go(MPAGES.find(x => x[2] === tab.dataset.tab)[0]); return; }
   const cat = ev.target.closest('#j-cats button'); if (cat){ S.jForced = S.jForced === cat.dataset.cat ? null : cat.dataset.cat; renderCats(); renderJPreview(); $('#j-input').focus(); return; }
   const stu = ev.target.closest('#stu-grid button'); if (stu){ S.selStu = +stu.dataset.stu; S.stuCat = 'all'; renderStu(); return; }
-  const cb = ev.target.closest('[data-cal]'); if (cb){ cb.disabled = true; gcalToggle(cb.dataset.cal).finally(() => { cb.disabled = false; }); return; }
+  const cb = ev.target.closest('[data-cal]'); if (cb){ cb.disabled = true; gcalToggle(cb.dataset.cal).finally(() => { cb.disabled = false; gCalSlot(); }); return; }
   const os = ev.target.closest('[data-open-stu]'); if (os){ rosOpenCard(+os.dataset.openStu); return; }
   const sc = ev.target.closest('[data-stu-cat]'); if (sc){ S.stuCat = sc.dataset.stuCat; renderStu(); return; }
   const sn = ev.target.closest('[data-stu-nav]'); if (sn){ const ro = S.profile.roster || []; const i = ro.findIndex(r => r.no === S.selStu); const nx = ro[(i + (+sn.dataset.stuNav) + ro.length) % ro.length]; if (nx){ S.selStu = nx.no; renderStu(); } return; }
@@ -2545,6 +2545,7 @@ document.addEventListener('click', async ev => {
     $('#g-who').innerHTML = classOptions(e.who || '전체');
     $('#g-kind').innerHTML = EV_KINDS.map(([k, n]) => `<option value="${k}" ${evKind(e) === k ? 'selected' : ''}>${n}</option>`).join('');
     $('#g-del').textContent = '삭제'; $('#g-del').classList.remove('armed');
+    gCalSlot();
     openDlg('#dlg-event'); setTimeout(() => $('#g-title').focus(), 30);
   } else if (act === 'event-del'){
     if (arm('event:' + id)){ S.armed = null; try { await S.db.doc('events/' + id).delete(); toast('일정을 지웠어요.'); } catch (e){ wErr(e, true); } }
@@ -4734,6 +4735,7 @@ function gcalItem(key){
 }
 const gsig = it => [it.title, it.date, it.time, it.end].join('|');
 const gcalHas = key => !!(((S.gcal || {}).sent || {})[key]);
+function gCalSlot(){ const el = $('#g-calslot'); if (!el) return; const id = S.editEvent; const b = id && gcalOn() ? calBtn('ev:' + id) : ''; el.innerHTML = b ? `<span class="hint">내 구글 캘린더 (나에게만)</span>${b}` : ''; el.hidden = !b; }
 function calBtn(key){ if (!gcalOn()) return ''; const on = gcalHas(key); return `<button type="button" class="btn small calbtn ${on ? 'on' : ''}" data-cal="${esc(key)}" title="${on ? '내 구글 캘린더에서 빼기' : '내 구글 캘린더에 넣기'}" aria-pressed="${on}">${on ? '캘린더 ✓' : '캘린더에'}</button>`; }
 function saveGcal(){ queueSet(GCALP(), () => ({target:S.gcal.target || 'app', show:!!S.gcal.show, sent:S.gcal.sent || {}, updatedAt:Date.now()}), false); }
 async function gcalToggle(key, force){
@@ -4887,6 +4889,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '날짜 칸의 일정 옆 버튼을 아이콘으로 줄였어요: ✎ 고치기, × 지우기(한 번 더 누르면 지워져요). 구글 캘린더에 보내기는 ✎ 고치기 창 안으로 옮겼고, 보낸 일정에는 📅 표시가 붙어요. 일정 이름이 한 줄로 길게 보여요.',
     '학년 공간 첫 화면 왼쪽 위에 늘 고른 날의 일정·할 일 칸이 떠요. 처음에는 오늘이 보이고, 연한 보라 바탕과 "오늘" 표시로 구분돼요.',
     '학년 공간 "달력" 탭을 없애고 첫 화면으로 합쳤어요. 첫 화면 달력에서 날짜를 누르면(오늘 포함) 왼쪽 위에 그날 일정·할 일이 떠서 바로 고치기·지우기를 하고, 아래 칸에 그날 일정을 넣어요. [오늘]을 누르면 원래대로 돌아와요.',
     '학년 공간 첫 화면: 달력에서 날짜를 누르면 왼쪽 위에 그날 일정·할 일이 뜨고, 바로 아래 넣기 칸 제목에 "→ 12월 9일(수)"처럼 그 날짜가 보여요. 날짜 없이 적으면 그날로 들어가요. "오늘"을 누르면 오늘 안내로 돌아와요.',
