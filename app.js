@@ -2311,7 +2311,7 @@ function listenDaily(){
 }
 function startListening(){
   const db = S.db;
-  listen(db.doc('grade/settings'), 'settings', snap => { if (snap.exists){ S.settings = Object.assign({gradeName:'3학년', classCount:4, lunchAfter:3}, snap.data()); try { localStorage.setItem('gyomu.gradeName', S.settings.gradeName || ''); } catch (e){} } renderHeader(); renderPageHead(); renderMeal(); if (S.space === 'me') renderMe(); else if (S.page === 'budget') BUD.g.render(); else if (S.page === 'roster') ROS.g.render(); });
+  listen(db.doc('grade/settings'), 'settings', snap => { if (snap.exists){ S.settings = Object.assign({gradeName:'3학년', classCount:4, lunchAfter:3}, snap.data()); try { localStorage.setItem('gyomu.gradeName', S.settings.gradeName || ''); } catch (e){} } renderHeader(); renderPageHead(); renderMeal(); renderRoutine(); if (S.space === 'me') renderMe(); else if (S.page === 'budget') BUD.g.render(); else if (S.page === 'roster') ROS.g.render(); });
   listen(db.collection('events'), 'events', snap => { S.events = docs(snap); renderGradeToday(); renderCal(); renderDay(); renderTasks(); if (S.space === 'me') renderToday(); gcalSoon(); });
   listen(db.collection('tasks'), 'tasks', snap => { S.tasks = docs(snap); gcalSoon(); renderGradeToday(); renderCal(); renderDay(); renderTasks(); if (S.space === 'me'){ renderToday(); if (S.meTab === 'todo') renderTodo(); if (S.meTab === 'jday') renderJDay(); } });
   db.doc('daily/' + ymd(today())).onSnapshot(snap => { S.dailyToday = snap.exists ? snap.data() : null; renderGradeToday(); resolveNames(); }, () => {});
@@ -4545,7 +4545,8 @@ async function renderMorning(fetchDay){
   else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch"><span class="p"></span><b>점심</b></li>'; const p = plan[i] || {}; const sj = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (sj) h += `<li><span class="p">${i + 1}</span><b>${esc(sj)}</b><span class="mo-pw">${p.p ? `<small class="prep" title="준비물">${esc(p.p)}</small>` : ''}<button type="button" class="mo-pe ${p.m ? 'has' : ''}" data-mo-prep="${i}" title="과목 옆에 짧게 적기">${p.m ? esc(p.m) : '+ 메모'}</button></span></li>`; } $('#mo-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
   const ml = await mealFor(k);
   $('#mo-meal-card').hidden = !ml && !GAS;
-  $('#mo-meal').innerHTML = ml ? ml.split(/\s*[,/]\s*/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : `<p class="hint">${GAS ? '설정 → 나이스에서 학교를 고르면 급식이 떠요.' : ''}</p>`;
+  $('#mo-meal').innerHTML = ml ? ml.split(/\s*[,/]\s*/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : `<p class="hint">${!GAS ? '' : !(S.settings.neis && S.settings.neis.code) ? '설정 → 나이스에서 학교를 고르면 급식이 떠요.' : NE.meal[k] === '' ? '오늘은 나이스에 급식 정보가 없어요.' : '급식을 불러오지 못했어요. 잠시 뒤 다시 떠요.'}</p>`;
+  if (ml === '' && NE.meal[k] === undefined && S.settings.neis && S.settings.neis.code && !MO.mealRetry){ MO.mealRetry = setTimeout(() => { MO.mealRetry = 0; renderRoutine(); }, 20000); }
 }
 $('#tool-morn').addEventListener('click', e => {
   if (!S.uid) return;
@@ -4680,7 +4681,7 @@ async function mealFor(k){
   const ne = S.settings.neis; if (!GAS || !ne || !ne.code) return '';
   if (NE.meal[k] !== undefined) return NE.meal[k];
   try { const r = await GAS('neisMeal', ne.office, ne.code, k.replace(/-/g, ''), k.replace(/-/g, '')); NE.meal[k] = r.filter(x => /중식/.test(x.kind) || r.length === 1).map(x => x.menu.replace(/\n/g, ', ')).join(' / '); }
-  catch (e){ NE.meal[k] = ''; }
+  catch (e){ console.warn('급식', e); return ''; } /* 실패는 기억하지 않고 다음에 다시 물어요 */
   return NE.meal[k];
 }
 async function renderMeal(){
@@ -4886,8 +4887,13 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.25';
+const APP_VERSION = '2.26';
 const CHANGELOG = [
+  ['2.26', '12월 4일', [
+    '아침 안내: 화면이 낮을 때 시간표 글씨가 작아지던 것을 원래 크기로 돌렸어요.',
+    '아침 안내: 새 창으로 열 때 급식이 안 뜨던 것을 고쳤어요. 급식을 못 불러오면 잠시 뒤 다시 불러와요.',
+    '화면 프로그램을 받는 서버가 느리면 다른 서버로 바꿔서 받아요.',
+  ]],
   ['2.25', '12월 3일', [
     '나의 공간 첫 화면: 맨 위 오늘·내 할 일 칸 너비를 아래 칸(적기 칸·수업 계획)과 맞췄어요.',
     '날짜 칸의 일정 옆 버튼을 아이콘으로 줄였어요: ✎ 고치기, × 지우기(한 번 더 누르면 지워져요). 구글 캘린더에 보내기는 ✎ 고치기 창 안으로 옮겼고, 보낸 일정에는 📅 표시가 붙어요. 일정 이름이 한 줄로 길게 보여요.',
