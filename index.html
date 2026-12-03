@@ -2965,7 +2965,26 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <div class="toast" id="toast" hidden></div>
 
 <!-- APP_VERSION 2.25 -->
-<script src="https://cdn.jsdelivr.net/gh/alltangerines-lab/yusun1@78e30a31384e1b7f2f728cb888492d18d10c6cec/app.js" crossorigin="anonymous" onerror="window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 잠시 뒤 새로고침해 주세요.')"></script>
+<script>
+/* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
+(function(){
+  var SHA = 'ad9adc412c5a40fb31d36fd789b9620d42c12d48', R = 'alltangerines-lab/yusun1';
+  var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
+  var T = [12000, 12000, 15000, 40000];
+  function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
+  function run(txt){ var s = document.createElement('script'); s.textContent = txt; document.body.appendChild(s); }
+  function tryAt(i){
+    if (i >= U.length) return fail();
+    var done = false, ctl = window.AbortController ? new AbortController() : null;
+    var tm = setTimeout(function(){ if (!done){ done = true; if (ctl) ctl.abort(); tryAt(i + 1); } }, T[i]);
+    fetch(U[i], ctl ? {signal: ctl.signal} : {}).then(function(r){ if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function(t){ if (done) return; if (t.length < 1000) throw new Error('short'); done = true; clearTimeout(tm); run(t); })
+      .catch(function(){ if (done) return; done = true; clearTimeout(tm); tryAt(i + 1); });
+  }
+  if (window.fetch) tryAt(0);
+  else { var s = document.createElement('script'); s.src = U[0]; s.onerror = fail; document.body.appendChild(s); }
+})();
+</script>
 
 </body>
 </html>
