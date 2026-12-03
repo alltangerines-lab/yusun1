@@ -2716,7 +2716,7 @@ $('#d-big').onclick = async () => {
   $('#big-title').textContent = `${fmtLong(S.selDate)} 알림장`;
   $('#big-body').textContent = $('#d-notice').value || (S.dailyImgs.length ? '' : '아직 알림장이 비어 있어요.');
   $('#big-imgs').innerHTML = S.dailyImgs.map(r => `<img data-img="${esc(imgKey(r))}" ${imgUrl(r) ? `src="${esc(imgUrl(r))}"` : ''} alt="알림장 사진">`).join('');
-  $('#big').hidden = false;
+  bigHost(); $('#big').hidden = false;
   S.bigMode = ''; $('#big-hint').textContent = '글을 눌러 고쳐 쓸 수 있어요 · 여기서 고친 내용은 저장되지 않아요';
 };
 $('#big-close').onclick = async () => { $('#big').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} };
@@ -3058,7 +3058,7 @@ $('#th-big').onclick = async () => {
   const dti = (S.dailyToday && S.dailyToday.imgs) || [];
   $('#big-body').textContent = (S.dailyToday && S.dailyToday.notice) || (dti.length ? '' : '아직 오늘 알림장이 비어 있어요.');
   $('#big-imgs').innerHTML = dti.map(r => `<img data-img="${esc(imgKey(r))}" ${imgUrl(r) ? `src="${esc(imgUrl(r))}"` : ''} alt="알림장 사진">`).join('');
-  $('#big').hidden = false;
+  bigHost(); $('#big').hidden = false;
   S.bigMode = ''; $('#big-hint').textContent = '글을 눌러 고쳐 쓸 수 있어요 · 여기서 고친 내용은 저장되지 않아요';
 };
 $('#th-write').onclick = () => {
@@ -4874,6 +4874,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.25';
 const CHANGELOG = [
   ['2.25', '12월 3일', [
+    '알림장 "크게 보기"가 새 창으로 연 교실 도구나 전체 화면에서 안 보이던 것을 고쳤어요.',
     '아침 안내: 급식 칸은 내용만큼 보이고(안쪽 스크롤 없이), 시간표 칸이 남는 높이를 채워요.',
     '나의 공간 첫 화면: 칸 사이 회색 빈 곳을 줄였어요 (칸 사이를 좁히고, 가운데·오른쪽 칸은 왼쪽 칸 높이까지 늘어나요).',
     '나의 공간 첫 화면을 새로 배치했어요: 맨 위에 요약(오늘·내 할 일·오늘 학급 기록) 한 줄, 왼쪽은 적기 칸과 이 날 기록·메모·우리 학년, 가운데는 날짜·수업 계획·업무 메모, 오른쪽은 학생 명단이 맨 위부터 쭉.',
@@ -6711,11 +6712,11 @@ $('#open-tools').onclick = () => {
   openToolsHere();
 };
 /* 새 창으로 열린 교실 도구: 도구만 꽉 차게, 닫기는 창 닫기 */
-try { if (window.google && google.script && google.script.url) google.script.url.getLocation(l => {
+setTimeout(() => { try { if (window.google && google.script && google.script.url) google.script.url.getLocation(l => {
   const t = ((l && l.parameter) || {}).tools; if (!t) return;
   TOOLS_ONLY.on = true; document.body.classList.add('tools-only'); document.title = '교실 도구 · ' + document.title;
   openToolsHere(['morn', 'note', 'timer', 'pick', 'order', 'dice', 'seat', 'score'].includes(t) ? t : 'morn');
-}); } catch (e){}
+}); } catch (e){} }, 0);
 $('#tools-close').onclick = async () => { if (TOOLS_ONLY.on){ try { window.top.close(); } catch (e){} try { window.close(); } catch (e){} } $('#tools').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} };
 $('#tools-full').onclick = () => { const on = $('#tools').classList.toggle('focus'); $('#tools-full').textContent = on ? '도구 줄 보이기' : '전체 화면'; };
 
@@ -7047,11 +7048,13 @@ $('#big-body').addEventListener('input', () => {
   const v = $('#big-body').innerText.replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
   const k = ntTarget(); NT.draft[k] = v; $('#nt-text').value = v; ntKeepDraft(k, v);
 });
+/* 크게 보기: 교실 도구(새 창·전체 화면) 위에서도 보이게 도구 화면 안에 띄워요 */
+function bigHost(){ const b = $('#big'), t = $('#tools'); const want = t && !t.hidden ? t : document.body; if (b.parentElement !== want) want.appendChild(b); }
 $('#nt-big').onclick = async () => {
   $('#big-title').textContent = NT.title || $('#nt-for').textContent;
   $('#big-body').textContent = $('#nt-text').value || '아직 알림장이 비어 있어요.';
   $('#big-imgs').innerHTML = '';
-  $('#big').hidden = false;
+  bigHost(); $('#big').hidden = false;
   S.bigMode = 'note'; $('#big-hint').textContent = '글을 눌러 고쳐 쓰면 알림장에 바로 저장돼요';
 };
 $('#nt-redo').onclick = async () => { $('#nt-text').value = await ntCompose(true); NT.lastPickLine = NT.pick ? $('#nt-text').value.split('\n').slice(-1)[0] : null; toast('다음 등교일 시간표로 다시 만들었어요.'); };
