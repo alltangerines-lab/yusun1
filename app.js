@@ -854,7 +854,7 @@ function listenRows(){
 function renderTabList(){
   const tabs = sortedTabs();
   $('#tablist').innerHTML = tabs.length ? tabs.map(t => `<div class="li"><div class="main"><a class="title" href="#t-${esc(t.id)}" style="color:var(--accent)">${esc(t.name || '이름 없는 탭')}</a>
-    <div class="meta">${(t.cols || []).filter(c => !c.hidden).map(c => esc(c.name)).join(' · ')}</div></div>${S.canWrite ? `<div class="acts"><button type="button" class="btn small danger" data-tab-del="${esc(t.id)}">지우기</button></div>` : ''}</div>`).join('')
+    <div class="meta">${(t.cols || []).filter(c => !c.hidden).map(c => esc(c.name)).join(' · ')}</div></div>${S.canWrite ? `<div class="acts">${IC_X(`data-tab-del="${esc(t.id)}"`)}</div>` : ''}</div>`).join('')
     : '<p class="empty">예산, 학습준비물, 협의록처럼 학년이 함께 채우는 표를 탭으로 만들어 보세요. 위 탭 막대에 하나씩 생겨요.</p>';
 }
 function cellVal(r, c){ const v = (r.cells || {})[c.id]; return v === undefined || v === null ? '' : v; }
@@ -1070,7 +1070,7 @@ function renderNotices(){
       <select class="ksel" data-nk-set="${n.id}" aria-label="종류 바꾸기">${NK.map(k => `<option ${nkOf(n) === k ? 'selected' : ''}>${k}</option>`).join('')}</select>
       ${!n.poll && S.canWrite && (n.createdBy === S.uid || S.isOwner) ? `<button type="button" class="btn small" data-act="poll-open" data-id="${n.id}">투표 붙이기</button>` : ''}
       <button type="button" class="btn small" data-act="notice-pin" data-id="${n.id}">${n.pinned ? '고정 풀기' : '고정'}</button>
-      <button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="notice-del" data-id="${n.id}">${armed ? '정말 삭제' : '삭제'}</button></div>` : ''}</div>`;
+      ${IC_X(`data-act="notice-del" data-id="${n.id}"`, armed)}</div>` : ''}</div>`;
   }).join('') : '<p class="empty">협의 결과나 학년 안내를 여기 남겨 두면 메신저에서 다시 찾지 않아도 돼요.</p>') + (more > 0 ? `<a class="n-more" href="#notices">지난 공지 ${more}개 더 보기 →</a>` : '');
 }
 const SUBJ = [['kor','국어'],['math','수학'],['soc','사회'],['sci','과학'],['eng','영어'],['mus','음악'],['art','미술'],['pe','체육'],['eth','도덕'],['cre','창체'],['etc','공통·기타']];
@@ -1121,7 +1121,7 @@ function renderLinks(){
     return `<div class="li ${bulk && LKB.sel.has(l.id) ? 'picked' : ''}">${bulk ? `<input type="checkbox" class="lkb-ck" data-lkbsel="${esc(l.id)}" ${LKB.sel.has(l.id) ? 'checked' : ''} aria-label="${esc(l.title || '')} 고르기">` : ''}<div class="main">
       ${ok && lk === 'link' ? `<a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" style="color:var(--accent)">${esc(l.title || l.url)}</a>` : `<button type="button" class="title linkbtn" data-lk="${esc(l.id)}" style="color:var(--accent);text-align:left">${LK_LBL[lk] ? `<small class="chip">${LK_LBL[lk]}</small> ` : ''}${esc(l.title || LK_LBL[lk])}</button>`}
       <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `${unitTag(l)}<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}</div>
-    </div>${S.canWrite ? `<div class="acts"><button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="link-del" data-id="${l.id}">${armed ? '정말 삭제' : '삭제'}</button></div>` : ''}</div>`;
+    </div>${S.canWrite ? `<div class="acts">${IC_X(`data-act="link-del" data-id="${l.id}"`, armed)}</div>` : ''}</div>`;
   }).join('') : bulk && LKB.noUnit ? '<p class="empty">단원 없는 자료가 없어요.</p>' : `<p class="empty">${cur === 'all' ? '자주 여는 자료 사이트나 영상 링크를 모아 두세요.' : subjName(cur) + ' 자료가 아직 없어요. 아래 "+ 링크 추가"에서 과목을 ' + subjName(cur) + '(으)로 골라 넣어 주세요.'}</p>`);
 }
 /* 여러 자료 한꺼번에: 골라서 과목·단원 바꾸기, 지우기 */
@@ -1206,7 +1206,7 @@ function renderUnits(subj, list){
     return `<button type="button" class="un-nav-it ${UN.sel === gi ? 'on' : ''} ${gi === 0 ? 'any' : ''}" data-unsel="${gi}" aria-current="${UN.sel === gi}"><span class="un-n">${sp.num || (gi === 0 ? '·' : '•')}</span><span class="t">${esc(sp.nm)}</span>${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
   const [skey, sname] = groups[UN.sel], ls = rowLinks(skey), ssp = UN.sel === 0 ? {num:'', nm:sname} : split(sname);
   const body = `<div class="un-pane-h">${ssp.num ? `<span class="un-n">${ssp.num}</span>` : ''}<h3>${esc(ssp.nm)}</h3><span class="hint">자료 ${ls.length}개</span></div>
-    <div class="un-items">${ls.map(l => `<div class="un-li">${linkChip(l)}<span class="hint un-url">${esc(lkSub(l))}</span><span class="grow"></span>${can ? `<select class="lsubj" data-unmove="${l.id}" aria-label="단원 옮기기"><option value="">단원 무관</option>${units.map(u => `<option value="${esc(u)}" ${keyOf(l) === u ? 'selected' : ''}>${esc(u.replace(/^\s*\d+\s*[.)]\s*/, ''))}</option>`).join('')}</select><button type="button" class="btn small ${S.armed === 'link:' + l.id ? 'armed' : 'danger'}" data-act="link-del" data-id="${l.id}">${S.armed === 'link:' + l.id ? '정말 삭제' : '삭제'}</button>` : ''}</div>`).join('') || '<p class="hint" style="margin:6px 2px">아직 자료가 없어요. 아래에 넣어 주세요.</p>'}</div>
+    <div class="un-items">${ls.map(l => `<div class="un-li">${linkChip(l)}<span class="hint un-url">${esc(lkSub(l))}</span><span class="grow"></span>${can ? `<select class="lsubj" data-unmove="${l.id}" aria-label="단원 옮기기"><option value="">단원 무관</option>${units.map(u => `<option value="${esc(u)}" ${keyOf(l) === u ? 'selected' : ''}>${esc(u.replace(/^\s*\d+\s*[.)]\s*/, ''))}</option>`).join('')}</select>${IC_X(`data-act="link-del" data-id="${l.id}"`, S.armed === 'link:' + l.id)}` : ''}</div>`).join('') || '<p class="hint" style="margin:6px 2px">아직 자료가 없어요. 아래에 넣어 주세요.</p>'}</div>
     ${can ? `<form class="un-add" data-unadd="${esc(skey)}"><input type="text" placeholder="자료 이름" aria-label="자료 이름"><textarea rows="1" placeholder="https:// 주소 또는 줄글" aria-label="주소나 글"></textarea><button type="button" class="btn small" data-lkpic title="사진 올리기">사진</button><button type="button" class="btn small" data-lkfile title="파일 올리기 (3MB까지)">파일</button><button type="submit" class="btn small primary">넣기</button></form>` : ''}`;
   let h = `<div class="un-split"><nav class="un-nav" aria-label="단원">${nav}</nav><section class="un-pane">${body}</section></div>`;
   const other = list.filter(l => keyOf(l) === '__other');
@@ -1525,7 +1525,7 @@ function renderDay(){
     const kd = evKind(e);
     return `<div class="li ${e.done ? 'done' : ''}"><span class="time">${evSpan(e) || e.time || '종일'}</span><div class="main"><div class="title">${S.canWrite ? `<button type="button" class="linkbtn" data-act="event-edit" data-id="${e.id}" title="눌러서 고치기"><span class="kdot k-${kd}"></span>${esc(e.title)}</button>` : `<span class="kdot k-${kd}"></span>${esc(e.title)}`}${kd === 'submit' ? ` <button type="button" class="btn small" data-act="event-done" data-id="${e.id}" ${S.canWrite ? '' : 'disabled'}>${e.done ? '제출함 ✓' : '제출 끝냄'}</button>` : ''}</div>
       <div class="meta"><span class="chip acc">${esc(clsLabel(e.who || '전체'))}</span>${S.canWrite ? `<select class="ksel" data-ev-kind="${e.id}" aria-label="일정 색 바꾸기">${EV_KINDS.map(([k, n]) => `<option value="${k}" ${kd === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${kindName(kd)}</span>`}</div></div>
-      <div class="acts ic-acts">${gcalOn() && gcalHas('ev:' + e.id) ? '<span class="ic-cal" title="내 구글 캘린더에 넣었어요">📅</span>' : ''}${S.canWrite ? `<button type="button" class="ic" data-act="event-edit" data-id="${e.id}" title="고치기 (캘린더 보내기도 여기서)" aria-label="고치기">✎</button><button type="button" class="ic x ${armed ? 'armed' : ''}" data-act="event-del" data-id="${e.id}" title="${armed ? '한 번 더 누르면 지워요' : '지우기'}" aria-label="지우기">${armed ? '지울까요?' : '×'}</button>` : calBtn('ev:' + e.id)}</div></div>`;
+      <div class="acts ic-acts">${gcalOn() && gcalHas('ev:' + e.id) ? '<span class="ic-cal" title="내 구글 캘린더에 넣었어요">📅</span>' : ''}${S.canWrite ? `${IC_E(`data-act="event-edit" data-id="${e.id}"`, '고치기 (캘린더 보내기도 여기서)')}${IC_X(`data-act="event-del" data-id="${e.id}"`, armed)}` : calBtn('ev:' + e.id)}</div></div>`;
   }).concat(tks.map(taskRow));
   $('#day-items').innerHTML = rows.length ? rows.join('') : `<p class="empty">이 날 학년 일정이 없어요.${S.canWrite ? ' 아래 넣기 칸에 적으면 이 날에 들어가요.' : ''}</p>`;
   const d = S.daily;
@@ -1665,7 +1665,7 @@ function entryRow(e, showDate){
       <div class="title" style="font-weight:500">${linkify(esc(e.text)) || (e.imgs && e.imgs.length ? '' : '<span class="hint">(내용 없음)</span>')}</div>
       ${e.imgs && e.imgs.length ? `<div class="thumbs">${thumbsHtml(e.imgs)}</div>` : ''}
     </div>
-    <div class="acts">${e.date && !(isTodo && e.done) ? calBtn('j:' + e.id) : ''}<button type="button" class="btn small" data-act="entry-edit" data-id="${e.id}">고치기</button></div></div>`;
+    <div class="acts">${e.date && !(isTodo && e.done) ? calBtn('j:' + e.id) : ''}${IC_E(`data-act="entry-edit" data-id="${e.id}"`)}</div></div>`;
 }
 function myTodos(){
   const my = S.profile.myClass;
@@ -1726,7 +1726,7 @@ function renderNotesDone(){
     const armed = S.armed === 'notedone:' + n.id;
     return `<div class="li nd"><div class="main"><div class="body">${esc(n.text || '(사진 메모)')}</div>${n.imgs && n.imgs.length ? `<div class="thumbs">${thumbsHtml(n.imgs)}</div>` : ''}
       <div class="meta mono">${n.createdAt ? fmtMD(ymd(new Date(n.createdAt))) + ' 적음' : ''}${n.doneAt ? ' · ' + fmtMD(ymd(new Date(n.doneAt))) + ' 해결' : ''}</div></div>
-      <div class="acts"><button type="button" class="btn small" data-act="note-back" data-id="${esc(n.id)}">다시 붙이기</button><button type="button" class="btn small ${armed ? 'armed' : 'danger'}" data-act="note-purge" data-id="${esc(n.id)}">${armed ? '정말 지우기' : '지우기'}</button></div></div>`;
+      <div class="acts"><button type="button" class="btn small" data-act="note-back" data-id="${esc(n.id)}">다시 붙이기</button>${IC_X(`data-act="note-purge" data-id="${esc(n.id)}"`, armed, '아주 지우기')}</div></div>`;
   }).join('');
 }
 function renderCats(){
@@ -1820,7 +1820,7 @@ function renderTodo(){
     <div class="meta">${prioTag(i.prio)}${i.due ? `<span class="mono">${fmtMD(i.due)}</span>` : ''}${i.time ? `<span class="mono">${i.time}</span>` : ''}<span class="chip ${i.src === 'grade' ? 'acc' : ''}">${esc(i.tag)}</span>${i.every ? `<span class="chip">↻ ${EVERY_NAME[i.every]}</span>` : ''}</div></div>
     <div class="acts">${i.src === 'me' && i.due && i.due < k ? `<button type="button" class="btn small" data-act="todo-today" data-id="${i.id}">오늘로</button>` : ''}${i.due ? calBtn((i.src === 'me' ? 'j:' : 'tk:') + i.id) : ''}
     ${i.src === 'me' ? `<button type="button" class="btn small" data-act="me-hold" data-id="${i.id}">${i.hold ? '다시 하기' : '보류'}</button>` : `<button type="button" class="btn small" data-act="task-hold" data-id="${i.id}" ${S.canWrite ? '' : 'disabled'}>보류</button>`}
-    <button type="button" class="btn small" data-act="${i.src === 'me' ? 'entry-edit' : 'task-edit'}" data-id="${i.id}">고치기</button></div></div>`;
+    ${IC_E(`data-act="${i.src === 'me' ? 'entry-edit' : 'task-edit'}" data-id="${i.id}"`)}</div></div>`;
   const lateMine = items.filter(i => i.src === 'me' && i.due && i.due < k).length;
   const html = groups.filter(g => g[2].length).map(([key, name, list]) => `<div class="tdg ${key}"><h4>${name} <span class="n">${list.length}</span>${key === 'late' && lateMine ? `<span class="grow"></span><button type="button" class="btn small" data-act="late-today">내 것 모두 오늘로 (${lateMine})</button><button type="button" class="btn small" data-act="late-done">모두 끝냄</button>` : ''}</h4><div class="list">${list.map(row).join('')}</div></div>`).join('');
   $('#td-groups').innerHTML = html || '<p class="empty" style="margin-top:12px">남은 할 일이 없어요. 위 칸에 "금요일까지 계획서 올리기 !높음"처럼 적어 보세요.</p>';
@@ -3503,6 +3503,9 @@ function headerMap(row, rules){
 const numIn = v => { const n = Number(String(v ?? '').replace(/[,\s원₩]/g, '')); return isFinite(n) ? n : 0; };
 const wonS = n => (Math.round(n) || 0).toLocaleString('ko-KR');
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/* 고치기 ✎ · 지우기 × 아이콘 버튼 (어디서나 같은 모양) */
+function IC_E(attrs, t){ t = t || '고치기'; return `<button type="button" class="ic" ${attrs} title="${t}" aria-label="${t.split(' (')[0]}">✎</button>`; }
+function IC_X(attrs, armed, t){ t = t || '지우기'; return `<button type="button" class="ic x${armed ? ' armed' : ''}" ${attrs} title="${armed ? '한 번 더 누르면 지워요' : t}" aria-label="${t}">${armed ? '지울까요?' : '×'}</button>`; }
 function twoStep(btn, label){
   if (btn.dataset.armed){ return true; }
   btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label || '한 번 더'; btn.classList.add('armed');
@@ -4890,6 +4893,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.27';
 const CHANGELOG = [
   ['2.27', '12월 7일', [
+    '여기저기 있던 고치기·삭제 버튼을 모두 같은 아이콘으로 바꿨어요: ✎ 고치기, × 지우기(한 번 더 누르면 지워져요). 공지, 수업자료, 나의 공간 기록·할 일, 평가, 운영자료, 자주 쓰는 문구, 탭 정리, 생활지도 기록 등.',
     '기록 불러오기를 빠르게: 바뀐 게 없으면 구글 시트를 열지 않고 바로 답해요. 나만 보는 기록을 저장할 때 다른 선생님 저장을 기다리지 않아요. (Code.gs 새 버전 배포 후)',
   ]],
   ['2.26', '12월 4일', [
@@ -5290,7 +5294,7 @@ function renderEval(){
         ${x.std ? `<div><b>성취기준</b><p>${esc(x.std)}</p></div>` : ''}
         ${x.method ? `<div><b>수업·평가 방법</b><p>${esc(x.method)}</p></div>` : ''}
         ${(x.levels || []).length ? `<div><b>성취수준</b><table class="ev-lv">${x.levels.map(([n, t]) => `<tr><th>${esc(n)}</th><td>${esc(t)}</td></tr>`).join('')}</table></div>` : x.lvText ? `<div><b>성취수준</b><p>${esc(x.lvText)}</p></div>` : ''}
-        <div class="row"><span class="grow"></span><button type="button" class="btn small" data-evedit="${x._i}">고치기</button><button type="button" class="btn small" data-evrm="${x._i}">지우기</button></div></div>`}</td></tr>`;
+        <div class="row"><span class="grow"></span>${IC_E(`data-evedit="${x._i}"`)}${IC_X(`data-evrm="${x._i}"`)}</div></div>`}</td></tr>`;
     }
   });
   if (!list.length && EV.edit !== -1) h += `<tr><td colspan="7" class="hint" style="text-align:center;padding:14px">${EV.when === 'now' ? '이번 달 남은 평가가 없어요.' : doneN && !EV.showDone ? '남은 평가가 없어요. 다 끝냈어요!' : '해당하는 평가가 없어요.'}</td></tr>`;
@@ -5325,7 +5329,7 @@ function evForm(x){
 }
 function renderEvPhotos(){
   const im = S.ev.imgs || [];
-  $('#ev-list').innerHTML = im.length ? im.map((r, i) => `<figure class="ev-item"><div class="ev-bar"><b>${i + 1}</b><span class="grow"></span><button type="button" class="btn small" data-evmv="-1" data-i="${i}" ${i ? '' : 'disabled'} aria-label="${i + 1}번째 사진 위로">위로</button><button type="button" class="btn small" data-evmv="1" data-i="${i}" ${i < im.length - 1 ? '' : 'disabled'} aria-label="${i + 1}번째 사진 아래로">아래로</button><button type="button" class="btn small" data-evdel="${i}" aria-label="${i + 1}번째 사진 지우기">지우기</button></div><div class="ev-img">${thumbsHtml([r], '')}</div></figure>`).join('')
+  $('#ev-list').innerHTML = im.length ? im.map((r, i) => `<figure class="ev-item"><div class="ev-bar"><b>${i + 1}</b><span class="grow"></span><button type="button" class="btn small" data-evmv="-1" data-i="${i}" ${i ? '' : 'disabled'} aria-label="${i + 1}번째 사진 위로">위로</button><button type="button" class="btn small" data-evmv="1" data-i="${i}" ${i < im.length - 1 ? '' : 'disabled'} aria-label="${i + 1}번째 사진 아래로">아래로</button>${IC_X(`data-evdel="${i}"`, false, `${i + 1}번째 사진 지우기`)}</div><div class="ev-img">${thumbsHtml([r], '')}</div></figure>`).join('')
     : '<p class="hint" style="margin:4px 0">올린 사진이 없어요.</p>';
   hydrateImgs();
 }
@@ -6262,7 +6266,7 @@ function renderOps(C){
     const ok = /^https?:\/\//i.test(o.url || '');
     const wide = (o.imgs || []).length > 0;
     return `<article class="ops-card ${wide ? 'wide' : ''}"><div class="oc-h"><span class="chip">${esc(o.cat || '기타')}</span><h3>${esc(o.title || '(제목 없음)')}</h3>
-      ${canEd ? `<span class="grow"></span><button type="button" class="btn small" data-oact="edit" data-id="${o.id}">고치기</button><button type="button" class="x" data-oact="del" data-id="${o.id}" aria-label="지우기">×</button>` : ''}</div>
+      ${canEd ? `<span class="grow"></span>${IC_E(`data-oact="edit" data-id="${o.id}"`)}${IC_X(`data-oact="del" data-id="${o.id}"`)}` : ''}</div>
       <div class="oc-scroll">
       ${o.body ? `<div class="oc-body">${bodyHtml(o.body)}</div>` : ''}
       ${ok ? `<a class="oc-link" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">${esc(o.url.replace(/^https?:\/\//, ''))}</a>` : ''}
@@ -6372,7 +6376,7 @@ function renderPhrases(){
   const l = ((PH.sc === 'g' ? S.phG : S.phM) || []).slice().sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ko'));
   const can = PH.sc === 'g' ? S.canWrite : !!S.uid;
   $('#ph-new').disabled = !can;
-  $('#ph-list').innerHTML = l.length ? l.map(p => `<div class="ph"><div class="ph-h"><b>${esc(p.title || '문구')}</b><span class="grow"></span><button type="button" class="btn small primary" data-pact="copy" data-id="${p.id}">복사</button>${can ? `<button type="button" class="btn small" data-pact="edit" data-id="${p.id}">고치기</button><button type="button" class="x" data-pact="del" data-id="${p.id}" aria-label="지우기">×</button>` : ''}</div><div class="ph-t">${linkify(esc(p.text || ''))}</div></div>`).join('')
+  $('#ph-list').innerHTML = l.length ? l.map(p => `<div class="ph"><div class="ph-h"><b>${esc(p.title || '문구')}</b><span class="grow"></span><button type="button" class="btn small primary" data-pact="copy" data-id="${p.id}">복사</button>${can ? `${IC_E(`data-pact="edit" data-id="${p.id}"`)}${IC_X(`data-pact="del" data-id="${p.id}"`)}` : ''}</div><div class="ph-t">${linkify(esc(p.text || ''))}</div></div>`).join('')
     : `<p class="hint" style="margin:0">${PH.sc === 'g' ? '학년이 함께 쓰는 하이톡·알림 문구를 모아 두면 "복사"로 바로 붙여 쓸 수 있어요.' : '나만 쓰는 문구예요. 다른 선생님에게는 보이지 않아요.'}</p>`;
 }
 $('#ph-scope').addEventListener('click', e => { const b = e.target.closest('[data-sc]'); if (!b) return; PH.sc = b.dataset.sc; $('#ph-form').hidden = true; renderPhrases(); });
@@ -7264,7 +7268,7 @@ function renderLessons(){
   } else {
     const list = all.filter(pick);
     const groups = {}; list.forEach(l => { (groups[l.prog || '이름 없음'] = groups[l.prog || '이름 없음'] || []).push(l); });
-    $('#ls-list').innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([g, ls]) => `<section class="ls-g"><h3>${esc(g)} <small>${ls.length}번</small></h3><div class="tablewrap"><table class="ls-lt"><thead><tr><th>날짜</th><th>교시</th><th>반</th><th>담당·장소</th><th></th></tr></thead><tbody>${ls.map(l => { const bad = lsConflicts(l.date, l.pers, l.cls, l.id); return `<tr class="${bad.length ? 'bad' : ''}"><td>${fmtMD(l.date)}</td><td>${lsPerLabel(l.pers)}</td><td>${esc(clsLabel(l.cls))}</td><td>${esc([l.teacher, l.place].filter(Boolean).join(' · '))}${bad.length ? ` <span class="ls-warn">겹침: ${esc(bad.join(', '))}</span>` : ''}</td><td>${S.canWrite ? `<button type="button" class="btn small" data-ls="${l.id}">고치기</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`).join('')
+    $('#ls-list').innerHTML = Object.keys(groups).length ? Object.entries(groups).map(([g, ls]) => `<section class="ls-g"><h3>${esc(g)} <small>${ls.length}번</small></h3><div class="tablewrap"><table class="ls-lt"><thead><tr><th>날짜</th><th>교시</th><th>반</th><th>담당·장소</th><th></th></tr></thead><tbody>${ls.map(l => { const bad = lsConflicts(l.date, l.pers, l.cls, l.id); return `<tr class="${bad.length ? 'bad' : ''}"><td>${fmtMD(l.date)}</td><td>${lsPerLabel(l.pers)}</td><td>${esc(clsLabel(l.cls))}</td><td>${esc([l.teacher, l.place].filter(Boolean).join(' · '))}${bad.length ? ` <span class="ls-warn">겹침: ${esc(bad.join(', '))}</span>` : ''}</td><td>${S.canWrite ? `${IC_E(`data-ls="${l.id}"`)}` : ''}</td></tr>`; }).join('')}</tbody></table></div></section>`).join('')
       : '<p class="empty">아직 넣은 특별 수업이 없어요. "+ 일정 넣기"에서 모집 표를 그대로 붙여 넣거나, "빈 시간 찾아 정하기"로 반별 시간을 정해 보세요.</p>';
   }
 }
