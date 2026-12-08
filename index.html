@@ -1142,6 +1142,13 @@ table.ls-lt,table.ls-pv,table.ls-jdt{width:100%;border-collapse:collapse}
 #mo-meal{display:flex;flex-wrap:wrap;gap:6px}
 #mo-meal span{font-size:calc(18px * var(--mo));font-weight:700;background:var(--surface-2);border-radius:7px;padding:2px 8px;line-height:1.35}
 #mo-meal{gap:5px !important}
+.mo-head{position:relative}
+.mo-logpop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:min(720px,92vw);max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px}
+#mo-log-btn{margin-left:auto}
+.mo-pin{border:0;background:none;font-size:calc(18px * var(--mo));padding:6px;border-radius:8px;cursor:pointer;opacity:.28;filter:grayscale(1)}
+.mo-pin:hover{opacity:.7;background:var(--surface)}
+.mo-pin.on{opacity:1;filter:none}
+.mo-cam{font-size:16px;padding-inline:10px}
 .mo-manage{border:1px dashed var(--line);border-radius:12px;padding:8px 14px}
 .mo-manage summary{cursor:pointer;font-weight:600;color:var(--muted)}
 .mo-man{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:16px;margin-top:10px}
@@ -2846,22 +2853,15 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
     <button type="button" class="btn small" id="tools-close">닫기</button>
   </div>
   <div class="tool morn" id="tool-morn" hidden>
-    <div class="mo-head"><div class="mo-date"><div class="mo-dl"><b id="mo-date"></b><b class="mo-clock" id="mo-clock" aria-label="지금 시각"></b><span id="mo-hello"></span></div></div><div class="day-nav" role="group" aria-label="날짜 옮기기"><button type="button" class="btn small" id="mo-prev" aria-label="앞 등교일">‹</button><button type="button" class="btn small" id="mo-today">오늘</button><button type="button" class="btn small" id="mo-next" aria-label="다음 등교일 (미리 쓰기)">›</button></div><div class="mo-size"><button type="button" class="btn small" id="mo-small" aria-label="글자 작게">가-</button><button type="button" class="btn small" id="mo-big" aria-label="글자 크게">가+</button></div><div class="mo-abs" id="mo-abs" hidden></div></div>
+    <div class="mo-head"><div class="mo-date"><div class="mo-dl"><b id="mo-date"></b><b class="mo-clock" id="mo-clock" aria-label="지금 시각"></b><span id="mo-hello"></span></div></div><button type="button" class="btn small" id="mo-log-btn" aria-expanded="false">지난 기록</button><div class="mo-logpop" id="mo-logpop" hidden><div class="row" style="margin-bottom:6px"><b>지난 기록</b><span class="hint">최근 2주</span><span class="grow"></span><button type="button" class="x" id="mo-log-x" aria-label="닫기">×</button></div><div id="mo-log"></div></div><div class="day-nav" role="group" aria-label="날짜 옮기기"><button type="button" class="btn small" id="mo-prev" aria-label="앞 등교일">‹</button><button type="button" class="btn small" id="mo-today">오늘</button><button type="button" class="btn small" id="mo-next" aria-label="다음 등교일 (미리 쓰기)">›</button></div><div class="mo-size"><button type="button" class="btn small" id="mo-small" aria-label="글자 작게">가-</button><button type="button" class="btn small" id="mo-big" aria-label="글자 크게">가+</button></div><div class="mo-abs" id="mo-abs" hidden></div></div>
     <div class="mo-grid">
       <div class="mo-left"><section class="mo-card mo-tt"><h3>오늘 시간표</h3><ol id="mo-tt"></ol></section>
       <section class="mo-card mo-meal" id="mo-meal-card"><h3>오늘 급식</h3><div id="mo-meal"></div></section></div>
       <section class="mo-card mo-todo"><h3>오늘 할 일 <span id="mo-count"></span></h3>
         <ul id="mo-list"></ul>
-        <form id="mo-add" class="mo-add"><input type="text" id="mo-new" placeholder="오늘만 할 일 더하기 (예: 체육복 챙기기) · 사진은 여기 Ctrl+V" aria-label="오늘만 할 일"><button type="button" class="btn" data-pick="mo">사진</button><button type="submit" class="btn">더하기</button><button type="button" class="btn" id="mo-carry-all" hidden title="체크 안 한 '오늘만' 할 일을 다음 등교일에도 넣어요">안 끝난 일 내일도</button></form>
+        <form id="mo-add" class="mo-add"><input type="text" id="mo-new" placeholder="할 일 추가 (예: 체육복 챙기기) · 📌를 누르면 매일 나와요 · 사진은 Ctrl+V" aria-label="할 일 추가"><button type="button" class="btn mo-cam" data-pick="mo" title="사진 넣기" aria-label="사진 넣기">📷</button><button type="submit" class="btn">추가</button></form>
       </section>
     </div>
-    <details class="mo-manage"><summary>매일 할 일 고치기 · 지난 기록</summary>
-      <div class="mo-man">
-        <div><h4>매일 하는 일</h4><p class="hint" style="margin:0 0 6px">여기 넣은 일은 날마다 새 체크 칸으로 나와요.</p><ul id="mo-daily"></ul>
-          <form id="mo-daily-add" class="row"><input type="text" id="mo-daily-new" placeholder="예: 아침 독서 20분" style="flex:1" aria-label="매일 하는 일 더하기"><button type="submit" class="btn small">더하기</button></form></div>
-        <div><h4>지난 기록 <span class="hint">최근 2주</span></h4><div id="mo-log"></div></div>
-      </div>
-    </details>
   </div>
   <div class="tool nt" id="tool-note" hidden>
     <div class="nt-grid">
@@ -2971,7 +2971,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '01e7fd5b297152923f9625facd35bc24202ca432', R = 'alltangerines-lab/yusun1';
+  var SHA = '71560cda68d70846f4107e0ad1d9f06071a03fb4', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
