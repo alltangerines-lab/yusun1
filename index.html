@@ -1740,6 +1740,13 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
   #mr-log .jlog-box{margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
   #mr-dmemo .dmemo-box{margin-top:12px;display:grid;gap:4px}
 }
+
+/* 학년 첫 화면 2안: 왼쪽 그날 일정·넣기·학년 참고사항 | 가운데 달력 | 오른쪽 공지 (넓은 화면) */
+@media (min-width:1400px){
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade{grid-template-columns:minmax(340px,390px) minmax(0,1fr) minmax(300px,360px)}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .gmemo-card{grid-column:1 !important;grid-row:4 / -1 !important;max-height:none !important}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .pg-notices{grid-column:3 !important;grid-row:2 / -1 !important}
+}
 </style>
 
 <header class="top">
@@ -2972,7 +2979,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '323388580b2ab9033c22793747fe0cb4eb2bda88', R = 'alltangerines-lab/yusun1';
+  var SHA = '0bdacd2b3e3fb8277064ab93f682613fa41c007d', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
