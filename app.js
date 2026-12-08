@@ -1119,7 +1119,7 @@ function renderLinks(){
     const armed = S.armed === 'link:' + l.id;
     const ok = /^https?:\/\//i.test(l.url || ''), lk = lkKind(l);
     return `<div class="li ${bulk && LKB.sel.has(l.id) ? 'picked' : ''}">${bulk ? `<input type="checkbox" class="lkb-ck" data-lkbsel="${esc(l.id)}" ${LKB.sel.has(l.id) ? 'checked' : ''} aria-label="${esc(l.title || '')} 고르기">` : ''}<div class="main">
-      ${ok && lk === 'link' ? `<a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" style="color:var(--accent)">${esc(l.title || l.url)}</a>` : `<button type="button" class="title linkbtn" data-lk="${esc(l.id)}" style="color:var(--accent);text-align:left">${LK_LBL[lk] ? `<small class="chip">${LK_LBL[lk]}</small> ` : ''}${esc(l.title || LK_LBL[lk])}</button>`}
+      ${ok && lk === 'link' ? `<a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" style="color:var(--accent)">${isYT(l.url) ? '<span class=\"yt-ico\" title=\"유튜브 영상\" aria-label=\"유튜브\"></span>' : ''}${esc(l.title || l.url)}</a>` : `<button type="button" class="title linkbtn" data-lk="${esc(l.id)}" style="color:var(--accent);text-align:left">${LK_LBL[lk] ? `<small class="chip">${LK_LBL[lk]}</small> ` : ''}${esc(l.title || LK_LBL[lk])}</button>`}
       <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `${unitTag(l)}<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}</div>
     </div>${S.canWrite ? `<div class="acts">${IC_X(`data-act="link-del" data-id="${l.id}"`, armed)}</div>` : ''}</div>`;
   }).join('') : bulk && LKB.noUnit ? '<p class="empty">단원 없는 자료가 없어요.</p>' : `<p class="empty">${cur === 'all' ? '자주 여는 자료 사이트나 영상 링크를 모아 두세요.' : subjName(cur) + ' 자료가 아직 없어요. 아래 "+ 링크 추가"에서 과목을 ' + subjName(cur) + '(으)로 골라 넣어 주세요.'}</p>`);
@@ -1371,11 +1371,12 @@ $('#links').addEventListener('change', async e => {
   try { await S.db.doc('links/' + sel.dataset.unmove).update({unit:sel.value ? sem + '|' + sel.value : ''}); } catch (er){ wErr(er, true); }
 });
 /* ---------- 수업자료: 링크·글·사진·파일 ---------- */
+const isYT = u => /^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(u || '');
 const lkKind = l => (l.files || []).length ? 'file' : (l.imgs || []).length ? 'img' : (!l.url && l.body) ? 'text' : 'link';
 const LK_LBL = {link:'', text:'글', img:'사진', file:'파일'};
 function lkSub(l){ const k = lkKind(l); return k === 'link' ? (l.url || '').replace(/^https?:\/\//, '') : k === 'text' ? (l.body || '').replace(/\s+/g, ' ') : k === 'img' ? `사진 ${(l.imgs || []).length}장` : (l.files || []).map(f => f.name).join(', '); }
 function lkChip(l){
-  const k = lkKind(l), ok = /^https?:\/\//i.test(l.url || ''), inner = `<i></i>${LK_LBL[k] ? `<em class="lk-k">${LK_LBL[k]}</em>` : ''}${esc(l.title || l.url || LK_LBL[k])}`;
+  const k = lkKind(l), ok = /^https?:\/\//i.test(l.url || ''), inner = `<i></i>${k === 'link' && isYT(l.url) ? '<span class="yt-ico" title="유튜브 영상" aria-label="유튜브"></span>' : ''}${LK_LBL[k] ? `<em class="lk-k">${LK_LBL[k]}</em>` : ''}${esc(l.title || l.url || LK_LBL[k])}`;
   return k === 'link' && ok ? `<a class="un-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" title="${esc(l.url)}">${inner}</a>` : `<button type="button" class="un-chip k-${k}" data-lk="${esc(l.id)}">${inner}</button>`;
 }
 const lkFdoc = (fid, i) => S.db.doc(`opsfiles/${fid}_${i}`);
@@ -1469,6 +1470,11 @@ function openLkPop(id, el){
   hydrateImgs();
   const f = p.querySelector('[data-lkgo], [data-lkcopy], [data-lkget]'); if (f) f.focus();
 }
+function lkQuietCopy(v){
+  const done = () => toast('열었어요. 주소도 복사해 뒀어요.');
+  const old = () => { try { const t = document.createElement('textarea'); t.value = v; t.style.cssText = 'position:fixed;opacity:0;top:0;left:0'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); if (ok) done(); } catch (e){} };
+  try { navigator.clipboard.writeText(v).then(done, old); } catch (e){ old(); }
+}
 async function lkCopy(v, el){
   try { await navigator.clipboard.writeText(v); toast('복사했어요.'); }
   catch (e){ if (el && el.select){ el.focus(); el.select(); } else if (el){ const sel = getSelection(); sel.removeAllRanges(); const rg = document.createRange(); rg.selectNodeContents(el); sel.addRange(rg); } toast('골라 두었어요. Ctrl+C로 복사해 주세요.'); }
@@ -1477,6 +1483,9 @@ document.addEventListener('click', async e => {
   const c = e.target.closest('[data-lk]');
   if (c && c.closest('#links, #unit-bar, .page')){
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    const l0 = S.links.find(x => x.id === c.dataset.lk);
+    if (l0 && lkKind(l0) === 'link' && /^https?:\/\//i.test(l0.url || '') && c.tagName === 'A'){ /* 링크는 바로 열고 주소도 복사해 둬요 */
+      e.stopPropagation(); closeLkPop(); lkQuietCopy(l0.url); return; }
     e.preventDefault(); e.stopPropagation();
     if (LKP.id === c.dataset.lk && !$('#lk-pop').hidden){ closeLkPop(); return; }
     openLkPop(c.dataset.lk, c); return;
@@ -4923,6 +4932,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.28';
 const CHANGELOG = [
   ['2.28', '12월 8일', [
+    '수업자료: 링크를 누르면 바로 새 탭으로 열리고 주소도 복사돼요. 유튜브 주소는 앞에 빨간 유튜브 표시가 붙어요. (글·사진·파일 자료는 전처럼 눌러서 보기)',
     '학년 공간 첫 화면(넓은 화면): 공지를 달력 오른쪽에 길게, 학년 참고사항은 왼쪽 넣기 칸 아래로 옮겼어요.',
     '아침 안내: 시간표 글씨를 더 크게, 줄 간격을 넓혔어요. 급식 글씨도 조금 키웠어요(여전히 세 줄 안).',
     '아침 안내 할 일: "오늘만" 표시를 없애고, 📌로 고정하면 날마다 나와요("매일 할 일 고치기" 칸은 없앴어요). 지난 기록은 위쪽 [지난 기록] 버튼으로 봐요. 사진 버튼은 📷, "더하기"는 "추가"로 바꿨고, 아래 "안 끝난 일 내일도" 버튼은 뺐어요.',
