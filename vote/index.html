@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투표 아이디 확인</title>
+<meta name="claude:search" content="초등학교 학급용 전자투표 아이디·비밀번호 확인 페이지입니다. 학생이 반을 고르고 이름과 번호를 입력하면 자기 투표 아이디와 비밀번호가 큰 카드로 나타납니다. 투표용지와 투표함을 닮은 밝고 큰 글씨의 화면입니다.">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 따뜻하고 또렷하게, 3학년이 혼자 읽을 수 있게
+   IDEA 투표함 앞에서 받는 내 투표 카드
+   PICTURE 투표함 그림 + 입력 카드, 결과는 카드가 뒤집히듯 나타남
+   COLOUR 투표함 주황(#ff7a3d) 주색, 하늘(#2b7de9) 보조, 노랑 강조
+   TYPE 제목 Jua, 본문 Noto Sans KR; LAYOUT 한 칸 가운데 정렬 */
+:root{color-scheme:light dark;--bg:light-dark(#fff6ec,#1d1712);--card:light-dark(#ffffff,#2a221b);--ink:light-dark(#2a1d12,#fbeee0);--sub:light-dark(#6d5a4a,#c9b6a3);--or:#ff7a3d;--sky:light-dark(#2b7de9,#6aa8ff);--line:light-dark(#f0dcc7,#4a3b2e);--err:light-dark(#d62f2f,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:520px;margin:0 auto;padding:clamp(20px,5vw,44px) 18px 40px}
+.top{text-align:center}
+.top svg{width:150px;height:auto;display:block;margin:0 auto 6px}
+.top h1{font-size:clamp(30px,8vw,42px);line-height:1.1;margin:4px 0 6px;text-wrap:balance}
+.top p{margin:0;color:var(--sub)}
+</style>
+<div class="wrap">
+<header class="top">
+<svg viewBox="0 0 160 120" aria-hidden="true">
+<rect x="58" y="8" width="44" height="40" rx="4" fill="#fff" stroke="#e9d4bf" stroke-width="2" transform="rotate(-8 80 28)"/>
+<path d="M68 26l7 7 14-14" fill="none" stroke="#2b7de9" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-8 80 28)"/>
+<rect x="22" y="44" width="116" height="70" rx="10" fill="#ff7a3d"/>
+<rect x="22" y="44" width="116" height="16" rx="8" fill="#ff9a66"/>
+<rect x="52" y="49" width="56" height="6" rx="3" fill="#7a3210"/>
+<rect x="56" y="74" width="48" height="24" rx="6" fill="#ffd34d"/>
+<text x="80" y="91" text-anchor="middle" font-family="Jua,sans-serif" font-size="14" fill="#7a3210">투표</text>
+</svg>
+<h1>내 투표 아이디 확인</h1>
+<p>전교어린이회의 전자투표</p>
+</header>
+
+<style>
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:22px;margin-top:22px;box-shadow:0 6px 0 var(--line)}
+label{display:block;font-weight:700;margin:0 0 6px}
+.f{margin-bottom:16px}
+input{width:100%;font:inherit;font-size:20px;padding:12px 14px;min-height:54px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+input:focus{outline:3px solid var(--sky);outline-offset:1px;border-color:var(--sky)}
+button{width:100%;min-height:58px;border:0;border-radius:16px;background:var(--or);color:#fff;font:400 24px Jua,"Noto Sans KR",sans-serif;cursor:pointer;box-shadow:0 5px 0 #c9541f}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #c9541f}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+button:disabled{opacity:.6}
+.msg{min-height:1.6em;margin:12px 0 0;text-align:center;font-weight:700;color:var(--err)}
+</style>
+<style>
+.cls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0}
+.cls legend{font-weight:700;margin-bottom:6px;padding:0}
+.cls label{margin:0;position:relative}
+.cls input{position:absolute;opacity:0;width:1px;height:1px}
+.cls span{display:flex;align-items:center;justify-content:center;min-height:56px;padding:8px;border:2px solid var(--line);border-radius:14px;background:var(--bg);font:400 20px Jua,"Noto Sans KR",sans-serif;text-align:center;cursor:pointer}
+.cls input:checked+span{background:var(--sky);border-color:var(--sky);color:#fff}
+.cls input:focus-visible+span{outline:3px solid var(--sky);outline-offset:2px}
+</style>
+<form class="card" id="frm" autocomplete="off">
+<fieldset class="cls f" id="cls"><legend>우리 반</legend></fieldset>
+<div class="f"><label for="nm">이름</label><input id="nm" placeholder="예: 홍길동" required></div>
+<div class="f"><label for="no">번호</label><input id="no" type="number" inputmode="numeric" min="1" max="40" placeholder="예: 7" required></div>
+<button id="go" type="submit">확인하기</button>
+<p class="msg" id="msg" role="status"></p>
+</form>
+
+<style>
+.res{display:none;text-align:center;border-color:var(--sky);box-shadow:0 6px 0 var(--sky);animation:pop .35s ease-out}
+.res.on{display:block}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+.res h2{margin:0 0 14px;font-size:26px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--bg);margin-bottom:10px}
+.row span{color:var(--sub);font-weight:700;white-space:nowrap}
+.big{font-size:clamp(30px,9vw,40px);letter-spacing:.06em;white-space:nowrap}
+.tip{margin:12px 0 0;color:var(--sub);font-size:15px}
+.vote{display:flex;align-items:center;justify-content:center;margin-top:16px;min-height:62px;border-radius:16px;background:var(--or);color:#fff;text-decoration:none;font:400 26px Jua,"Noto Sans KR",sans-serif;box-shadow:0 5px 0 #c9541f}
+.vote:active{transform:translateY(3px);box-shadow:0 2px 0 #c9541f}
+.vote:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.again{margin-top:14px;background:var(--sky);box-shadow:0 5px 0 light-dark(#1d5bb0,#3b78d0);font-size:20px;min-height:50px}
+</style>
+<section class="card res" id="res" aria-live="polite">
+<h2 id="hi"></h2>
+<div class="row"><span>아이디</span><b class="big" id="rid"></b></div>
+<div class="row"><span>비밀번호</span><b class="big" id="rpw"></b></div>
+<p class="tip">아이디와 비밀번호를 잘 기억하고 아래 버튼을 누르세요.<br>투표장에서 두 개를 그대로 입력하면 돼요.<br>비밀번호는 친구에게 보여주지 마세요.</p>
+<a class="vote" href="http://unjeong-es.krvote.net" target="_blank" rel="noopener">투표하러 가기 →</a>
+<button class="again" id="again" type="button">닫기</button>
+</section>
+</div>
+
+<script>
+{
+const ALL={"초록지구반": {"s": "x1x77cz5d6qOsErL2b1tNQ==", "i": 150000, "e": ["BH9HX5M7ueZ9qodZxxihCpjZaKNe/flWOeSOK6AnfSHt9lQHAEOJ", "LCnpmwGkaN8F5G6FFJ2wUy5457YekRST3Jdj9hq3BUNRR33WPN3e", "ZNrff77P+WuRDo/EAY6Rge54Le1HqsgfS7ioZLLqrr1vdbTm2ixX", "3HwwdoWgeZEqUzEzKhxelppH8hkg4KrGIMh7v9b2Ea36qIdjdEjE", "5cg0BM5hOYu5VXEpZLYBwIAtTR4wOtbD5wKQYqi5T16ZRsqYq0F1", "tNSdTzWH5jtRSB197EZFXIHAfFbd7xlW6DkegH0b0f1+FB7X3sXr", "+u/AOlzrTl3SzDmKlSWVNv4XCV15cU/en72k6887YU565hhmNkvv", "IZ/daB2lbsRJV3OgyWKpycZxO8pYMSVHbd9aJ9w24mnTpVhlG6YN", "A3Kk++kCuMWCakfzRZrDC3TW8rOvbv0MA+19mRkfAmQRCP/b+P2A", "Ln2IrMsLsk1Jk5xx9mQ/E4izOhld/jA7u/vA8NhMuJlMjd6gF3y+", "3czfowp/a+14JqNr/vk2lZiuRJSr9fke/8ysmGGYoKs/wcy2nhWc", "e1Vyz13opuDslDiFn/nN9TWwtEg4rjbnWBsyrcG0evKOv1anUWhW", "p71YalRN4j0F6P8MKQGgJtNgI00/KifGT9z3thNTxisiBA/z/C3H", "UF32HCeH15V3v1wv9ujv1PsIjMBWYsi0lIUbs3kJixv4Va/uuP/w", "cpQhJYfmxn8FMz4DODOikOAxSe+BhGNjLbIvHY8XZrYuyVIFs78F", "593shkNJ/Lx+I0+DF+a+PT3NSAaZrnP2GNDMXERrvegzOuKv9Wiw", "i1yaFo8eipbsxSuZ7X2kpJRhhyvH5yu9HtgtFJTVHFWwnz83yKOs", "/P5SrTUCqCJPDM6MT/9GbkXWLxl/JMl/+Qf3zs8dvwE4DBMJRYcm", "OTlvvQVDRR5f42QPYv2ixUQ2u+d2jAnAhnV4rQBrJkIryN+CHZ9t", "dlqKiRY0YNKC6R7F5pqEEhip2yNTcawSbd+5LFHUytUYupUTDXGq", "QRUHai3toq2/QmyrtY7kXd+RTftGOd4Q3cb+Uen0CFc/VG/HbNFR", "maS35e+AAiLL21WXp+ZUfU1NlE0mE/vDTi1LDe8UJYCTwFSSIAXl", "MQNFx05n/hfj+75JtaUUeUHbc1xLs5JhBvsvSqSPCzBQef4fchAF", "F8k0zpWo51/b9M/dHnjm4xEmxBvhr6MyW7HEXYgENBDD6ql3Ii6c", "jiS8i5rhZJDGiESgJ+ZSVRX1X+lrritc8q/PMecpPx039hqQL7dc", "TEIHQep7w3SuSMW4aTFnXrN4F1fWIgqjOhWmS08EmuDP7jLJ4UvI"]}, "책놀이반": {"s": "GyoYNWQdOGjLhcjRrOxQ2A==", "i": 150000, "e": ["oYi91sf7wirK4wKGXtD7d54amEz60POWh3IgoUoN1O2dp9PXTr1t", "zHxe0yyxtVLFbin5L2eMNnB9174RmycB8gB2QGV+3X5MV3US3Ea8", "3/vwZcl1Q/YKOVuV35iL4UBVCDIFgQLA00QNUBTbPO7M1ODxeTze", "Fiq6Qci0k21PtsPjQlwPJGkUIMulV46farPOEUJI7T3omMxIgVlF", "Dwq6n9CxEoPnAUbVtBlW3isG862cwzqG9qlDDMV8Co/xH/rVTqQc", "/E8VfBcCEDFztdiCLRBKKwUWoF71Jo7k9ATBKqSNo2jp9phynh3r", "2Uizifk4T/ogrdiB8ie72xoJTeDWA8uII5y01IRXoxCOrK4xA31P", "kPF50DGXeow0dvR6vjg/XNiKikBebItjY6poSgYGOqAnzY9xaP9c", "7J0crW6ruY8X3KBgf8BW1ALsCNl3Hkm/lQb+OiMsmcDAHmpQscDF", "9KzrDaTsmwDtgYEwDXtYZBmaryejfXbEnjMtLsjwJE7DtTfZB7MN", "5qC4P9PWDEelqhlUMMhyGyye4cLXipt7fS6GfWPGeGWw4cSjv0zE", "6X53WaB/kihKyIZgK4Y8OegWWLm+/u/+ctMt6GLDrYJ0wIj+O8lb", "2F2X6HwsMhQ+FWU378/djXtZ+5vmEVTJzcqPoZmjBUtvlrS06U67", "2uV6QuTyY5OxhKJETSB2yaPjjXQb0mddjNChf8QEtiSdVBvxn0K9", "y879G1s/i/0qZScaoRIhAnd/DnVvbp3j6FkqhFx0++fPKurDlBVW", "kejyAObJGZNzq1dzme4shlGh6BnBQL7bgjzoFr9uHrTX6kzONawy", "x8zik9/ikN1qdLXeSOWOt7DvHzl4eEIT1FQ3gcoHscUMufjVu3gS", "iKmrPjswgQKHpoyBAgUyrLzC//QFZpYSZ84Sjn6qC1OotoLfAn1S", "fIEYtSNyH094aX5yGE6uLoAWjSRGMgFtnlQvGXPwYcQhgYR9oHT3", "we5IMTTO6T8IrQw8PQrB0uaw+1QbRuZ7atn2jfPmFIvvHsmggP4R", "s+oqVPhxJtRA7pmY2OMUmvxT9mqHQRINQ91+lO0nntwx1xItWQa4", "9xibZih+gGi7oJ7W0MfLPzEcyX+lndll0zElpZVEXxNtfnvpM6Np", "YJeSUJk90ytQWAvOT6YXi2gqGlhcOEDzhNSAoptwX6H85IwL507U", "1DdQabWSywRevHb9pomwkVr/+Fc7PuDJX3uOMo9ymsgwdLsFvABD", "xRhRP+/Z9Mdh78liLLo4svSHH6+m70NNNQyUnampiivQprtKwJm+", "sRliANdmlT4HNW+SPY7RClYFIKWwx/igjZ3cN8WGfW7cl37bYMLP"]}, "창의도전반": {"s": "32AOjPm7LffH7lQwZNlMdw==", "i": 150000, "e": ["WTlSgOxyJroMniQ5ITL8nSv8ITiwSfU08rhTXcvuDqGL7pbjviR1", "K52trXXABEMVNU7f2RUFI+/jJY6dpr87N4j5TnvYunmDS2DhfZV3", "fl0oQgEJOcOJinyStdF0dBF4Yzp9DVtfs4pgNdyVP/NrtOw1oc5c", "avbcwvWJYTQKxOE5GQ/EUX0flG5dr7dDazMKANhrsnbf+iTCjqYr", "kBIDEYCiYWouU6uGoedtt/tzsl9mtJCPVUk+0HGlqfnAZZ9eupbx", "Qkj5flNR2qJ4J/vyJVMzdSvlvkabQOUZufFbCIzYY4LJJSIaznXm", "bWFB345IRx5DC0m1zKA7+JESkjl9UnA70qA3u9I5nFZ1SV7f+cTv", "rbcaN9I/C0JP7Y8VQyGiYjaau0wYQpjUGTpwlfEnIgizf7gkRx0K", "9aKx535UfA6cXARYEGP5bnOAUptG+nydYK1viOSmTB96OeYRKEwn", "KVldRsTEeKoRO5A1+RcZj36szFifJZXRbM9gCjtfEnIAyg8vR2aF", "3I++q3GbEwo/zTfgQpxPN7XoWP2hybaYy4yTwFrbSZEqBxehJCtn", "mzKcZoMVMjKTcwJSmGMHf0XVY+ibk6+vwJ+LAqsriolV5Fu9zZMz", "SPdiAenmEPkr8MRu/yC7Mqd4ZyBQHVx2vPGFhpw2+ctvmjsSEF7f", "jvzqcwGG+QoSyNU5ivxdsAbCEnoXCje7yNQBf20DDXGl3Zo+jeEb", "PK1tF9xae1iHuKzfbGm86IEzVo5440k8IzXJry+V+vjdk0po0gt8", "az75ZbS7gAUthYBa2TLZwOIO/ht/JeDUHiWVgBPmSuf20QXPM9kn", "tV9xxxijIsOh0O/hAyLMEmYAQhE0N9K3+2ZVNeWKQMPZtGTYV/fA", "aJFqN/pFm7C04I+KAfd9taB1fQCoiFgtoGmuzA7wpPIbyNDxBtRb", "T7pW8v4tcwUo0t4pSscP2GBQ65dKQEAw4ZmRcHwwZFp02C+y16xf", "YMJ7Jx3YbHTcWMUZngxfiX1O488R52aE2pyv0wlMweOcSaLFvB3B", "pNIDEYVp/4wR7MZAr4AJLnG1KclVjmF+K2WxO+pGU8uL1oDrTLdx", "3RVi+3kOQVDxfdWut4NQY+PugGpUQdGkdO0maAuhA+C5/gMo0W9R", "/LRogD0z6uKkFXTqX2e3VMKHYacYI6ssw/pEzA0nm8ZHlw67fff3", "vhWYBrx0LQIo81GItO6b+w7bJFYqnaT+Qtdlb0PiV4nMIEcuVOlM"]}, "어울림반": {"s": "ySj1o8VFp2xkeGC4q6ZcWA==", "i": 150000, "e": ["1Me/2x76uHbLKUSTeGGOS/LFNOrDhPVvHnnl/m1ZjEG/RmfyTEGH", "EQIPh0jNL3vZA8AflvdHcdgWTBJdXCb/EmQBMffuBf5JuuNbu1ZF", "cGocd5HDhhuJ7/D+VHiQ8mBDi/IfHcWYQGbR7HytqOTu42JooD1y", "X0jj4MzfbxuEyjINHRHcp0DKRRE/AAn9tRWaeFLtNTL1ivCcS/qa", "WIulY9fv8gghHih8Oh4ys+cHuilekjp+YuW9vrYMUtAhI/MDVnc8", "hb1j/x4bmTrj5LN4Lv4HELR/011ERn96J05eQXOt033SdZlTFSn4", "owSOxg+2UemFmHWmkpCQnl0tbiHNBZfjChcSS3GcKZRmu3tqGVsP", "LMbKJN8uoQKiaq0TNRiUnQw+2lTmb9SwihX//LmrF5U7H8CNrMew", "k4Nyp0jwnK60Cf6iZ8UlUUkTexmlF//KPQKCXvcg3K+9UJ6Ri6yl", "YI5cMr0yLdpRGtb83XOQdEVzqlr6qM0BfGMpDsXkNlZe6XB22urE", "u/We/Y5NYdMVjVz56GwE/3D1nm98wMB61ozcle/baZ8UUT5NfMT+", "h6ZxRbEiTOoFGX3KeGHbH4/Jnexx9tqQ8HJYuZ+/W/ijyUqpPpUx", "/981vsgbPc0mcr+QSADYXzR+Wjium+surlm+26ZDkaCHnjAcZgtZ", "DPWYtqn239/pkG2KhdmFA7c2VxXb4h/2K3OcHyJc1n63p8/7BciD", "Q05A06T9i9ZvvtISZr7vOEAWzquI0YeQiGXzOmgKwj3RbkDUpJMI", "qDbaXw3MTHb8MKuXFv3PgJpQDkYv2T+EQOvj4IPzU6BVTwAnMdeq", "LN88EoFfNqqbqT5zF9M5ts93PtrA0V4E/E5WU6x9CUYXEUZcpkaY", "bzDY75DhowDK3GWfpc3+v5epe1Ivs/76AXAoTqM8inMVmA4dHxXT", "Nul6Qixp2FOzJ8WPfEu4aPpRLfgc48yXE8CNy5jM3OE/izkkrME3", "MVn97YtBaXYa9pIQROT3kvdX4Tqt5K0s1kSTR4ElFksUBYY/gN0T", "ZkfUvqcmLBuUqPzf0s6B43tT2N7vsOn6mSI8HEyrbCK/AXD6dt/s", "oyw+UP2YAwmg/tZKXiNMD7ecoHaYSUx114c+Fo0G5dcBihiRdSjx", "2+JGlPk4tz13/8uvK7uiMv7neUki5k6rw9Fffo+vsjEsM5ydvqQU", "SKqkr0QjNqeD/qGRy6n91bI6HuMXEKC/vtVV2RyyIybWlD5bRUNW", "KbxJmOOEFhwskrj2Lsy40A2Z1SrLTuG1vWkH735F0dNO/gCJSIdl", "VvzIJHL3SESQEDFdEV4oVhp9kxCPQlh4BeVVKpnkFcDb8bF3UJ9t"]}};
+const CLS=['초록지구반','책놀이반','창의도전반','어울림반'];
+const $=id=>document.getElementById(id);
+$('cls').insertAdjacentHTML('beforeend',CLS.map((c,i)=>`<label><input type="radio" name="c" value="${i}"><span>${c}</span></label>`).join(''));
+let D=null;
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const frm=$('frm'),msg=$('msg'),go=$('go'),res=$('res');
+async function look(name,no){
+  const te=new TextEncoder();
+  const base=await crypto.subtle.importKey('raw',te.encode(name+'|'+no),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(D.s),iterations:D.i,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  for(const e of D.e){
+    const u=b64(e);
+    try{const p=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12));return new TextDecoder().decode(p).split('|')}catch(_){}
+  }
+  return null;
+}
+frm.addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const name=$('nm').value.replace(/\s+/g,''),no=parseInt($('no').value,10);
+  res.classList.remove('on');
+  const ci=frm.querySelector('input[name=c]:checked');
+  if(!ci){msg.textContent='먼저 우리 반을 골라 주세요.';return}
+  const cn=CLS[+ci.value];D=ALL[cn];
+  if(!D){msg.textContent=cn+'은 아직 준비 중이에요. 조금 뒤에 다시 와 주세요.';return}
+  if(!name||!no){msg.textContent='이름과 번호를 모두 써 주세요.';return}
+  msg.textContent='확인하고 있어요…';go.disabled=true;
+  let r=null;
+  try{r=await look(name,no)}catch(_){msg.textContent='이 브라우저에서는 열 수 없어요. 선생님께 말해 주세요.';go.disabled=false;return}
+  go.disabled=false;
+  if(!r){msg.textContent='이름이나 번호가 맞지 않아요. 다시 확인해 주세요.';return}
+  msg.textContent='';
+  $('hi').textContent=cn+' '+name+' 어린이의 투표 카드';
+  $('rid').textContent=r[0];$('rpw').textContent=r[1];
+  res.classList.add('on');res.scrollIntoView({behavior:'smooth',block:'center'});
+});
+$('again').addEventListener('click',()=>{res.classList.remove('on');$('rid').textContent='';$('rpw').textContent='';const k=frm.querySelector('input[name=c]:checked');frm.reset();if(k)k.checked=true;$('nm').focus()});
+}
+</script>
+</body>
+</html>
