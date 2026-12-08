@@ -4529,14 +4529,14 @@ function moFit(){
   const mo = parseFloat(getComputedStyle(tool).getPropertyValue('--mo')) || 1;
   const chips = $$('#mo-meal span');
   if (chips.length){
-    let f = Math.round(20 * mo); const set = v => chips.forEach(c => { c.style.fontSize = v + 'px'; });
+    let f = Math.round(23 * mo); const set = v => chips.forEach(c => { c.style.fontSize = v + 'px'; });
     set(f);
     const lines = () => new Set(chips.map(c => c.offsetTop)).size;
     while (f > 11 && lines() > 3){ f--; set(f); }
   }
   const card = $('#tool-morn .mo-tt'), ol = $('#mo-tt');
   if (card && ol){
-    let f = Math.round(30 * mo); ol.style.setProperty('--ttf', f + 'px');
+    let f = Math.round(36 * mo); ol.style.setProperty('--ttf', f + 'px');
     while (f > 14 && card.scrollHeight > card.clientHeight + 1){ f--; ol.style.setProperty('--ttf', f + 'px'); }
   }
 }
@@ -4923,6 +4923,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.28';
 const CHANGELOG = [
   ['2.28', '12월 8일', [
+    '아침 안내: 시간표 글씨를 더 크게, 줄 간격을 넓혔어요. 급식 글씨도 조금 키웠어요(여전히 세 줄 안).',
     '아침 안내 할 일: "오늘만" 표시를 없애고, 📌로 고정하면 날마다 나와요("매일 할 일 고치기" 칸은 없앴어요). 지난 기록은 위쪽 [지난 기록] 버튼으로 봐요. 사진 버튼은 📷, "더하기"는 "추가"로 바꿨고, 아래 "안 끝난 일 내일도" 버튼은 뺐어요.',
     '아침 안내: 날짜 아래 안내 글을 시계 오른쪽으로 옮기고 "좋은 아침이에요!"는 뺐어요. 시간표는 칸 안에서 스크롤 없이 가장 크게, 급식은 늘 세 줄 안에 들어가게 글씨 크기를 맞춰요. 할 일에 넣은 사진이 잘리지 않고 할 일 칸 안에서 스크롤돼요.',
     '표에서 복사해 한글(HWP) 표에 붙이면 한 칸에 하나씩 들어가요. 학생명부에서 칸을 골라 복사하거나, 다른 표를 끌어서 복사해도 돼요.',
