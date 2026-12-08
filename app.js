@@ -4523,6 +4523,25 @@ function saveRoutine(){
   ['done', 'extra'].forEach(f => Object.keys(r[f]).forEach(d => { if (d < keep) delete r[f][d]; }));
   queueSet(ROUTINE(), () => ({items:S.routine.items, done:S.routine.done, extra:S.routine.extra, updatedAt:Date.now()}), false);
 }
+/* 아침 안내 맞추기: 급식은 늘 세 줄 안, 시간표는 칸 안에 스크롤 없이 가장 크게 */
+function moFit(){
+  const tool = $('#tool-morn'); if (!tool || tool.hidden || $('#tools').hidden) return;
+  const mo = parseFloat(getComputedStyle(tool).getPropertyValue('--mo')) || 1;
+  const chips = $$('#mo-meal span');
+  if (chips.length){
+    let f = Math.round(20 * mo); const set = v => chips.forEach(c => { c.style.fontSize = v + 'px'; });
+    set(f);
+    const lines = () => new Set(chips.map(c => c.offsetTop)).size;
+    while (f > 11 && lines() > 3){ f--; set(f); }
+  }
+  const card = $('#tool-morn .mo-tt'), ol = $('#mo-tt');
+  if (card && ol){
+    let f = Math.round(30 * mo); ol.style.setProperty('--ttf', f + 'px');
+    while (f > 14 && card.scrollHeight > card.clientHeight + 1){ f--; ol.style.setProperty('--ttf', f + 'px'); }
+  }
+}
+let moFitRaf = 0; const moFitSoon = () => { if (moFitRaf) return; moFitRaf = requestAnimationFrame(() => { moFitRaf = 0; moFit(); }); };
+window.addEventListener('resize', moFitSoon);
 function renderRoutine(){ if (!$('#tool-morn').hidden && !$('#tools').hidden) renderMorning(false); }
 function moClock(){ const el = $('#mo-clock'); if (!el) return; const d = new Date(), h = d.getHours();
   el.textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
@@ -4531,7 +4550,7 @@ async function renderMorning(fetchDay){
   if (MO.view && MO.view < ymd(addDays(today(), -60))) MO.view = null;
   const k = moK(), d = fromYmd(k), isT = k === ymd(today());
   $('#mo-date').innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${isT ? '' : `<span class="ahead-tag">${k > ymd(today()) ? '미리 쓰는 중' : '지난 날'}</span>`}`;
-  $('#mo-hello').textContent = HOLIDAYS[k] ? HOLIDAYS[k] : isT ? '좋은 아침이에요!' : k > ymd(today()) ? '그날 아침에 이대로 떠요. 오늘 할 일·과목 메모를 미리 넣어 두세요.' : '지난 날 아침 안내예요.';
+  $('#mo-hello').textContent = HOLIDAYS[k] ? HOLIDAYS[k] : isT ? '' : k > ymd(today()) ? '그날 아침에 이대로 떠요. 오늘 할 일·과목 메모를 미리 넣어 두세요.' : '지난 날 아침 안내예요.';
   $('#mo-today').setAttribute('aria-pressed', isT);
   /* 그날 결석한 학생 이름만 (사유·종류는 안 보여요) */
   { let ab = []; try { const ix = attIndex(); ab = rosterForTools().filter(r => { const a = ix[r.no + '|' + k]; return a && a.kind === '결석'; }).map(r => r.name); } catch (e){}
@@ -4565,6 +4584,7 @@ async function renderMorning(fetchDay){
   const ml = await mealFor(k);
   $('#mo-meal-card').hidden = !ml && !GAS;
   $('#mo-meal').innerHTML = ml ? ml.split(/\s*[,/]\s*/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : `<p class="hint">${!GAS ? '' : !(S.settings.neis && S.settings.neis.code) ? '설정 → 나이스에서 학교를 고르면 급식이 떠요.' : NE.meal[k] === '' ? '오늘은 나이스에 급식 정보가 없어요.' : '급식을 불러오지 못했어요. 잠시 뒤 다시 떠요.'}</p>`;
+  moFitSoon();
   if (ml === '' && NE.meal[k] === undefined && S.settings.neis && S.settings.neis.code && !MO.mealRetry){ MO.mealRetry = setTimeout(() => { MO.mealRetry = 0; renderRoutine(); }, 20000); }
 }
 $('#tool-morn').addEventListener('click', e => {
@@ -4648,8 +4668,8 @@ $('#mo-daily-add').addEventListener('submit', e => {
 $('#mo-prev').onclick = () => { MO.view = prevSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-next').onclick = () => { MO.view = nextSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-today').onclick = () => { MO.view = null; renderMorning(true); };
-$('#mo-big').onclick = () => { MO.size = Math.min(1.8, MO.size + .15); $('#tool-morn').style.setProperty('--mo', MO.size); };
-$('#mo-small').onclick = () => { MO.size = Math.max(.7, MO.size - .15); $('#tool-morn').style.setProperty('--mo', MO.size); };
+$('#mo-big').onclick = () => { MO.size = Math.min(1.8, MO.size + .15); $('#tool-morn').style.setProperty('--mo', MO.size); moFitSoon(); };
+$('#mo-small').onclick = () => { MO.size = Math.max(.7, MO.size - .15); $('#tool-morn').style.setProperty('--mo', MO.size); moFitSoon(); };
 async function bulkLate(kind){
   const k = ymd(today());
   const late = S.journal.filter(e => e.cat === '할일' && !e.done && e.date && e.date < k);
@@ -4909,6 +4929,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.28';
 const CHANGELOG = [
   ['2.28', '12월 8일', [
+    '아침 안내: 날짜 아래 안내 글을 시계 오른쪽으로 옮기고 "좋은 아침이에요!"는 뺐어요. 시간표는 칸 안에서 스크롤 없이 가장 크게, 급식은 늘 세 줄 안에 들어가게 글씨 크기를 맞춰요. 할 일에 넣은 사진이 잘리지 않고 할 일 칸 안에서 스크롤돼요.',
     '표에서 복사해 한글(HWP) 표에 붙이면 한 칸에 하나씩 들어가요. 학생명부에서 칸을 골라 복사하거나, 다른 표를 끌어서 복사해도 돼요.',
   ]],
   ['2.27', '12월 7일', [
