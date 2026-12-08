@@ -3506,6 +3506,22 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 /* 고치기 ✎ · 지우기 × 아이콘 버튼 (어디서나 같은 모양) */
 function IC_E(attrs, t){ t = t || '고치기'; return `<button type="button" class="ic" ${attrs} title="${t}" aria-label="${t.split(' (')[0]}">✎</button>`; }
 function IC_X(attrs, armed, t){ t = t || '지우기'; return `<button type="button" class="ic x${armed ? ' armed' : ''}" ${attrs} title="${armed ? '한 번 더 누르면 지워요' : t}" aria-label="${t}">${armed ? '지울까요?' : '×'}</button>`; }
+/* 표로 복사: 한글(HWP)은 글만 붙이면 한 칸에 몰아 넣어서, 표 모양(HTML)도 같이 넣어 줘요 */
+function tsvHtml(t){
+  const rows = String(t).replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+  return '<html><body><table border="1" style="border-collapse:collapse">' + rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table></body></html>';
+}
+document.addEventListener('copy', e => {
+  if (e.defaultPrevented) return;
+  const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  const a = sel.getRangeAt(0).commonAncestorContainer, el = a.nodeType === 1 ? a : a.parentElement;
+  const tb = el && el.closest('table'); if (!tb) return;
+  const cellTxt = c => { const f = c.querySelectorAll('input:not([type=checkbox]),select,textarea'); if (f.length) return [...f].map(x => x.tagName === 'SELECT' ? (x.selectedOptions[0] || {}).text || '' : x.value).join(' ').trim(); const ck = c.querySelector('input[type=checkbox]'); if (ck) return ck.checked ? 'O' : ''; return (c.innerText || '').replace(/\s*\n\s*/g, ' ').trim(); };
+  const rows = [...tb.rows].filter(tr => sel.containsNode(tr, true)).map(tr => [...tr.cells].filter(c => sel.containsNode(c, true)).map(cellTxt)).filter(r => r.length);
+  if (rows.length < 2 && !(rows[0] && rows[0].length > 1)) return;
+  const t = rows.map(r => r.join('\t')).join('\n');
+  e.preventDefault(); e.clipboardData.setData('text/plain', t); e.clipboardData.setData('text/html', tsvHtml(t));
+});
 function twoStep(btn, label){
   if (btn.dataset.armed){ return true; }
   btn.dataset.armed = '1'; const old = btn.textContent; btn.textContent = label || '한 번 더'; btn.classList.add('armed');
@@ -4280,7 +4296,7 @@ function makeRoster(key){
   document.addEventListener('copy', e => {
     if (!multi() || !tbl().contains(document.activeElement || document.body) && !$('.ros-table table.multi', root)) return;
     if (!root.isConnected || root.closest('[hidden]')) return;
-    e.preventDefault(); e.clipboardData.setData('text/plain', selText()); toast('고른 칸을 복사했어요. 스프레드시트에 바로 붙여 넣을 수 있어요.');
+    e.preventDefault(); const t = selText(); e.clipboardData.setData('text/plain', t); e.clipboardData.setData('text/html', tsvHtml(t)); toast('고른 칸을 복사했어요. 한글·엑셀·구글 시트 표에 붙이면 한 칸에 하나씩 들어가요.');
   });
   root.addEventListener('paste', e => {
     const p = cellOf(e.target); if (!p || !can()) return;
@@ -4890,8 +4906,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.27';
+const APP_VERSION = '2.28';
 const CHANGELOG = [
+  ['2.28', '12월 8일', [
+    '표에서 복사해 한글(HWP) 표에 붙이면 한 칸에 하나씩 들어가요. 학생명부에서 칸을 골라 복사하거나, 다른 표를 끌어서 복사해도 돼요.',
+  ]],
   ['2.27', '12월 7일', [
     '여기저기 있던 고치기·삭제 버튼을 모두 같은 아이콘으로 바꿨어요: ✎ 고치기, × 지우기(한 번 더 누르면 지워져요). 공지, 수업자료, 나의 공간 기록·할 일, 평가, 운영자료, 자주 쓰는 문구, 탭 정리, 생활지도 기록 등.',
     '기록 불러오기를 빠르게: 바뀐 게 없으면 구글 시트를 열지 않고 바로 답해요. 나만 보는 기록을 저장할 때 다른 선생님 저장을 기다리지 않아요. (Code.gs 새 버전 배포 후)',
