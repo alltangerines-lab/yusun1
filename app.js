@@ -4560,19 +4560,17 @@ async function renderMorning(fetchDay){
   const all = r.items.map(x => Object.assign({daily:true}, x)).concat(ex);
   const n = all.filter(x => dn[x.id]).length;
   $('#mo-count').textContent = all.length ? `${n}/${all.length}` : '';
-  $('#mo-carry-all').hidden = !ex.some(x => !dn[x.id]);
   const ae = document.activeElement;
-  if (!(MO.editing && $('#mo-list .mo-edf'))) $('#mo-list').innerHTML = all.length ? all.map(x => (x.imgs && x.imgs.length) ? `<li class="mo-img ${dn[x.id] ? 'on' : ''}"><div class="mo-imgs">${thumbsHtml(x.imgs, '')}</div><div class="mo-imgbar"><button type="button" class="mo-chk" data-mo="${esc(x.id)}" aria-pressed="${!!dn[x.id]}"><span class="box">${dn[x.id] ? '✓' : ''}</span><span class="t">${esc(x.name || '사진')}</span></button><button type="button" class="mo-ed" data-mo-edit="${esc(x.id)}" aria-label="설명 고치기" title="설명 고치기">✎</button><button type="button" class="x" data-mo-del="${esc(x.id)}" aria-label="사진 빼기">×</button></div></li>` : `<li class="${dn[x.id] ? 'on' : ''}"><button type="button" class="mo-chk" data-mo="${esc(x.id)}" aria-pressed="${!!dn[x.id]}"><span class="box">${dn[x.id] ? '✓' : ''}</span><span class="t">${esc(x.name)}</span>${x.daily ? '' : `<span class="tag">${x.carried ? '이어서' : '오늘만'}</span>`}</button>${!x.daily && !dn[x.id] ? `<button type="button" class="mo-carry" data-mo-carry="${esc(x.id)}" title="다음 등교일 할 일에도 넣어요">내일도</button>` : ''}<button type="button" class="mo-ed" data-mo-edit="${esc(x.id)}" data-daily="${x.daily ? 1 : ''}" aria-label="${esc(x.name)} 고치기" title="고치기">✎</button>${x.daily ? '' : `<button type="button" class="x" data-mo-del="${esc(x.id)}" aria-label="${esc(x.name)} 빼기">×</button>`}</li>`).join('')
-    : '<li class="hint">아래 "매일 할 일 고치기"에서 아침 독서, 숙제 내기처럼 날마다 하는 일을 넣어 주세요.</li>';
+  if (!(MO.editing && $('#mo-list .mo-edf'))) $('#mo-list').innerHTML = all.length ? all.map(x => (x.imgs && x.imgs.length) ? `<li class="mo-img ${dn[x.id] ? 'on' : ''}"><div class="mo-imgs">${thumbsHtml(x.imgs, '')}</div><div class="mo-imgbar"><button type="button" class="mo-chk" data-mo="${esc(x.id)}" aria-pressed="${!!dn[x.id]}"><span class="box">${dn[x.id] ? '✓' : ''}</span><span class="t">${esc(x.name || '사진')}</span></button><button type="button" class="mo-ed" data-mo-edit="${esc(x.id)}" aria-label="설명 고치기" title="설명 고치기">✎</button>${IC_X(`data-mo-del="${esc(x.id)}"`, false, '사진 빼기')}</div></li>` : `<li class="${dn[x.id] ? 'on' : ''}"><button type="button" class="mo-chk" data-mo="${esc(x.id)}" aria-pressed="${!!dn[x.id]}"><span class="box">${dn[x.id] ? '✓' : ''}</span><span class="t">${esc(x.name)}</span></button><button type="button" class="mo-pin${x.daily ? ' on' : ''}" data-mo-pin="${esc(x.id)}" aria-pressed="${!!x.daily}" title="${x.daily ? '고정됨: 날마다 나와요 (누르면 풀어요)' : '고정하면 날마다 나와요'}" aria-label="${esc(x.name)} 고정">📌</button><button type="button" class="mo-ed" data-mo-edit="${esc(x.id)}" data-daily="${x.daily ? 1 : ''}" aria-label="${esc(x.name)} 고치기" title="고치기">✎</button>${IC_X(x.daily ? `data-mo-ddel="${esc(x.id)}"` : `data-mo-del="${esc(x.id)}"`, false, x.daily ? '매일 할 일에서 빼기' : '빼기')}</li>`).join('')
+    : '<li class="hint">아래 칸에 할 일을 적어 넣으세요. 아침 독서처럼 날마다 하는 일은 📌를 누르면 매일 나와요.</li>';
   hydrateImgs();
-  if (ae !== $('#mo-daily-new')) $('#mo-daily').innerHTML = r.items.length ? r.items.map(x => `<li><span>${esc(x.name)}</span><button type="button" class="x" data-mo-ddel="${esc(x.id)}" aria-label="${esc(x.name)} 빼기">×</button></li>`).join('') : '<li class="hint">아직 없어요.</li>';
   const live = kk => r.items.filter(x => !x.at || ymd(new Date(x.at)) <= kk);
   const days = []; for (let i = 0; i < 14; i++){ const kk = ymd(addDays(today(), -i)); if ((isSchoolDay(kk) && live(kk).length) || (r.done[kk] && Object.keys(r.done[kk]).length) || (r.extra[kk] || []).length) days.push(kk); }
   $('#mo-log').innerHTML = `<div class="tablewrap"><table class="led"><thead><tr><th>날짜</th><th>한 일</th><th>못 한 일</th></tr></thead><tbody>${days.map(kk => {
     const dd = r.done[kk] || {}, list = live(kk).concat(r.extra[kk] || []);
     const did = list.filter(x => dd[x.id]), not = list.filter(x => !dd[x.id]);
     return `<tr><td class="n">${mdShort(kk)} (${WD[fromYmd(kk).getDay()]})</td><td>${did.map(x => esc(x.name)).join(', ') || '<span class="hint">—</span>'}</td><td style="color:var(--danger)">${kk === k ? '' : not.map(x => esc(x.name)).join(', ')}</td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="hint">아직 기록이 없어요.</td></tr>'}</tbody></table></div><p class="hint" style="margin:4px 0 0">매일 할 일은 넣은 날부터 기록에 잡혀요. 뺀 일은 지난 기록에서도 빠져요.</p>`;
+  }).join('') || '<tr><td colspan="3" class="hint">아직 기록이 없어요.</td></tr>'}</tbody></table></div><p class="hint" style="margin:4px 0 0">📌 고정한 일은 고정한 날부터 기록에 잡혀요.</p>`;
   // 시간표
   if (fetchDay || MO.dayKey !== k){
     MO.dayKey = k; MO.day = null;
@@ -4633,12 +4631,17 @@ $('#tool-morn').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('.mo-edf')) return;
+  const pn = e.target.closest('[data-mo-pin]');
+  if (pn){ const id = pn.dataset.moPin, inDaily = r.items.find(x => x.id === id);
+    if (inDaily){ r.items = r.items.filter(x => x.id !== id); r.extra = Object.assign({}, r.extra, {[k]:(r.extra[k] || []).concat([{id, name:inDaily.name}])}); toast('고정을 풀었어요. 오늘만 남고 내일부터는 안 나와요.'); }
+    else { const x = (r.extra[k] || []).find(y => y.id === id); if (!x) return; r.extra = Object.assign({}, r.extra, {[k]:(r.extra[k] || []).filter(y => y.id !== id)}); r.items = r.items.concat([{id, name:x.name, at:fromYmd(k).getTime()}]); toast('고정했어요. 날마다 나와요.'); }
+    saveRoutine(); renderMorning(false); return; }
   const cr = e.target.closest('[data-mo-carry]');
   if (cr){ const x = (r.extra[k] || []).find(y => y.id === cr.dataset.moCarry); if (x){ const nx = moCarry([x], k); toast(nx ? `${fmtMD(nx)} 할 일에도 넣었어요.` : '다음 날에 이미 있어요.'); } return; }
   const d = e.target.closest('[data-mo-del]');
   if (d){ const gone = (r.extra[k] || []).find(x => x.id === d.dataset.moDel); r.extra = Object.assign({}, r.extra, {[k]:(r.extra[k] || []).filter(x => x.id !== d.dataset.moDel)}); saveRoutine(); renderMorning(false); ((gone && gone.imgs) || []).forEach(dropImage); return; }
   const dd = e.target.closest('[data-mo-ddel]');
-  if (dd){ if (!twoStep(dd, '빼기?')) return; r.items = r.items.filter(x => x.id !== dd.dataset.moDdel); saveRoutine(); renderMorning(false); }
+  if (dd){ if (!twoStep(dd, '지울까요?')) return; r.items = r.items.filter(x => x.id !== dd.dataset.moDdel); saveRoutine(); renderMorning(false); }
 });
 /* 안 끝난 '오늘만' 할 일을 다음 등교일로 이어 가기 (이미 있으면 다시 넣지 않아요) */
 function moCarry(list, k){
@@ -4647,11 +4650,6 @@ function moCarry(list, k){
   if (!add.length) return null;
   r.extra = Object.assign({}, r.extra, {[nx]:(r.extra[nx] || []).concat(add)}); saveRoutine(); renderMorning(false); return nx;
 }
-$('#mo-carry-all').onclick = () => {
-  const r = rt(), k = moK(), dn = r.done[k] || {}, left = (r.extra[k] || []).filter(x => !dn[x.id]);
-  if (!left.length){ toast('안 끝난 일이 없어요.'); return; }
-  const nx = moCarry(left, k); toast(nx ? `안 끝난 일 ${left.length}개를 ${fmtMD(nx)} 할 일에도 넣었어요.` : '다음 날에 이미 다 있어요.');
-};
 $('#mo-add').addEventListener('submit', e => {
   e.preventDefault(); if (!S.uid) return;
   const v = $('#mo-new').value.trim(); if (!v) return;
@@ -4659,12 +4657,8 @@ $('#mo-add').addEventListener('submit', e => {
   r.extra = Object.assign({}, r.extra, {[k]:(r.extra[k] || []).concat([{id:rid(), name:v.slice(0, 200)}])});
   $('#mo-new').value = ''; saveRoutine(); renderMorning(false);
 });
-$('#mo-daily-add').addEventListener('submit', e => {
-  e.preventDefault(); if (!S.uid) return;
-  const v = $('#mo-daily-new').value.trim(); if (!v) return;
-  const r = rt(); r.items = r.items.concat([{id:rid(), name:v.slice(0, 200), at:Date.now()}]);
-  $('#mo-daily-new').value = ''; saveRoutine(); renderMorning(false);
-});
+$('#mo-log-btn').onclick = () => { const pp = $('#mo-logpop'); pp.hidden = !pp.hidden; $('#mo-log-btn').setAttribute('aria-expanded', !pp.hidden); };
+$('#mo-log-x').onclick = () => { $('#mo-logpop').hidden = true; $('#mo-log-btn').setAttribute('aria-expanded', 'false'); };
 $('#mo-prev').onclick = () => { MO.view = prevSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-next').onclick = () => { MO.view = nextSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-today').onclick = () => { MO.view = null; renderMorning(true); };
@@ -4929,6 +4923,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.28';
 const CHANGELOG = [
   ['2.28', '12월 8일', [
+    '아침 안내 할 일: "오늘만" 표시를 없애고, 📌로 고정하면 날마다 나와요("매일 할 일 고치기" 칸은 없앴어요). 지난 기록은 위쪽 [지난 기록] 버튼으로 봐요. 사진 버튼은 📷, "더하기"는 "추가"로 바꿨고, 아래 "안 끝난 일 내일도" 버튼은 뺐어요.',
     '아침 안내: 날짜 아래 안내 글을 시계 오른쪽으로 옮기고 "좋은 아침이에요!"는 뺐어요. 시간표는 칸 안에서 스크롤 없이 가장 크게, 급식은 늘 세 줄 안에 들어가게 글씨 크기를 맞춰요. 할 일에 넣은 사진이 잘리지 않고 할 일 칸 안에서 스크롤돼요.',
     '표에서 복사해 한글(HWP) 표에 붙이면 한 칸에 하나씩 들어가요. 학생명부에서 칸을 골라 복사하거나, 다른 표를 끌어서 복사해도 돼요.',
   ]],
