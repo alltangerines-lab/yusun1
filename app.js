@@ -4555,6 +4555,7 @@ function renderRoutine(){ if (!$('#tool-morn').hidden && !$('#tools').hidden) re
 function moClock(){ const el = $('#mo-clock'); if (!el) return; const d = new Date(), h = d.getHours();
   el.textContent = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`; }
 moClock(); setInterval(() => { if (!$('#tool-morn').hidden) moClock(); }, 1000);
+setInterval(() => { if ($('#tool-morn').hidden || $('#tools').hidden || document.querySelector('.mo-pe-in')) return; const k = moK(); if (!(S.jDate === k && S.day)) renderMorning(true); }, 15000); /* 다른 창에서 고친 수업 계획 따라오기 */
 async function renderMorning(fetchDay){
   if (MO.view && MO.view < ymd(addDays(today(), -60))) MO.view = null;
   const k = moK(), d = fromYmd(k), isT = k === ymd(today());
@@ -4585,9 +4586,10 @@ async function renderMorning(fetchDay){
     MO.dayKey = k; MO.day = null;
     if (S.db) try { const sn = await S.db.doc(DAYPATH(k)).get(); MO.day = sn.exists ? sn.data() : null; } catch (e){}
   }
-  const sf = subjFor(k), plan = (MO.day && MO.day.plan) || [];
+  const dsrc = (S.jDate === k && S.day) ? S.day : MO.day; /* 수업 계획을 고치면 바로 따라와요 */
+  const sf = subjFor(k), plan = (dsrc && dsrc.plan) || [];
   if (sf.off) $('#mo-tt').innerHTML = `<li class="off">${esc(sf.off)}</li>`;
-  else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch"><span class="p"></span><b>점심</b></li>'; const p = plan[i] || {}; const sj = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (sj) h += `<li><span class="p">${i + 1}</span><b>${esc(sj)}</b><span class="mo-pw">${p.p ? `<small class="prep" title="준비물">${esc(p.p)}</small>` : ''}<button type="button" class="mo-pe ${p.m ? 'has' : ''}" data-mo-prep="${i}" title="과목 옆에 짧게 적기">${p.m ? esc(p.m) : '+ 메모'}</button></span></li>`; } $('#mo-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
+  else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch"><span class="p"></span><b>점심</b></li>'; const p = plan[i] || {}; const sj = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (sj) h += `<li><span class="p">${i + 1}</span><b>${esc(sj)}</b><span class="mo-pw">${(() => { const mm = [p.p, p.m].filter(Boolean).join(', '); return `<button type="button" class="mo-pe ${mm ? 'has' : ''}" data-mo-prep="${i}" title="준비물 · 메모 (수업 계획과 같은 칸)">${mm ? esc(mm) : '+ 메모'}</button>`; })()}</span></li>`; } $('#mo-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
   const ml = await mealFor(k);
   $('#mo-meal-card').hidden = !ml && !GAS;
   $('#mo-meal').innerHTML = ml ? ml.split(/\s*[,/]\s*/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : `<p class="hint">${!GAS ? '' : !(S.settings.neis && S.settings.neis.code) ? '설정 → 나이스에서 학교를 고르면 급식이 떠요.' : NE.meal[k] === '' ? '오늘은 나이스에 급식 정보가 없어요.' : '급식을 불러오지 못했어요. 잠시 뒤 다시 떠요.'}</p>`;
@@ -4600,7 +4602,7 @@ $('#tool-morn').addEventListener('click', e => {
   if (pe){
     const i = +pe.dataset.moPrep, k = moK();
     const base = (S.jDate === k && S.day) ? S.day : (MO.day || {});
-    const cur = ((base.plan || [])[i] || {}).m || '';
+    const pi = (base.plan || [])[i] || {}, cur = [pi.p, pi.m].filter(Boolean).join(', ');
     const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'mo-pe-in'; inp.value = cur; inp.maxLength = 60; inp.setAttribute('aria-label', (i + 1) + '교시 메모');
     pe.replaceWith(inp); inp.focus(); inp.select();
     let done = false;
@@ -4609,9 +4611,9 @@ $('#tool-morn').addEventListener('click', e => {
       const v = inp.value.trim();
       if (ok && v !== cur){
         const plan = Array.from({length:6}, (_, j) => Object.assign({}, (base.plan || [])[j] || {}));
-        plan[i].m = v;
+        plan[i].p = v; delete plan[i].m; /* 수업 계획의 "준비물 · 메모" 칸과 같은 곳에 적어요 */
         const data = Object.assign({}, base, {plan, date:k});
-        if (S.jDate === k && S.day){ S.day = data; } MO.day = data;
+        if (S.jDate === k && S.day){ S.day = data; try { renderDayBoard(); } catch (e){} } MO.day = data;
         queueSet(DAYPATH(k), () => data, false);
       }
       renderMorning(false);
@@ -4929,8 +4931,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.28';
+const APP_VERSION = '2.29';
 const CHANGELOG = [
+  ['2.29', '12월 9일', [
+    '아침 안내 시간표 옆 메모 글씨를 작게 했어요. 이 메모는 나의 공간 수업 계획의 "준비물 · 메모" 칸과 같은 칸이라, 어느 쪽에서 고쳐도 서로 바로 바뀌어요.',
+  ]],
   ['2.28', '12월 8일', [
     '수업자료: 링크를 누르면 바로 새 탭으로 열리고 주소도 복사돼요. 유튜브 주소는 앞에 빨간 유튜브 표시가 붙어요. (글·사진·파일 자료는 전처럼 눌러서 보기)',
     '학년 공간 첫 화면(넓은 화면): 공지를 달력 오른쪽에 길게, 학년 참고사항은 왼쪽 넣기 칸 아래로 옮겼어요.',
