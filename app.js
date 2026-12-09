@@ -4707,7 +4707,7 @@ async function openBoard(k){
   else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch">점심</li>'; const p = plan[i] || {}; const s = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (s) h += `<li><span>${i + 1}</span><b>${esc(s)}</b></li>`; } $('#bd-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
   const prep = plan.map(p => p && p.p).filter(Boolean);
   if (dn && dn.memo) prep.push(dn.memo);
-  $('#bd-prep').innerHTML = prep.length ? `<h3>준비물 · 챙길 것</h3><ul>${prep.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  $('#bd-prep').innerHTML = ''; /* 알림장에는 준비물을 안 넣어요 */
   const ml = await mealFor(k);
   $('#bd-meal').innerHTML = ml ? `<h3>오늘 급식</h3><p>${esc(ml)}</p>` : '';
 }
@@ -4934,6 +4934,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.29';
 const CHANGELOG = [
   ['2.29', '12월 9일', [
+    '알림장(만들기·크게 보기)에 수업 계획 준비물이 저절로 들어가지 않게 했어요.',
     '아침 안내 시간표 옆 메모 글씨를 작게 했어요. 이 메모는 나의 공간 수업 계획의 "준비물 · 메모" 칸과 같은 칸이라, 어느 쪽에서 고쳐도 서로 바로 바뀌어요.',
   ]],
   ['2.28', '12월 8일', [
@@ -7051,8 +7052,6 @@ async function ntCompose(force){
   const subs = (sj.s || []).map((x, i) => (plan[i] && plan[i].s) || x).filter(Boolean);
   const lines = [];
   if (subs.length) lines.push(subs.map(ntAbbr).join(''));
-  const prep = plan.map(p => (p && p.p || '').trim()).filter(Boolean);
-  if (prep.length) lines.push('준비물: ' + [...new Set(prep)].join(', '));
   schoolEvents(k).filter(Boolean).slice(0, 2).forEach(t => lines.push(t));
   if (NT.pick) lines.push(ntTagFor(NT.pick) + NT.pick.t);
   NT.draft[k] = lines.map((l, i) => `${i + 1}.${l}`).join('\n');
