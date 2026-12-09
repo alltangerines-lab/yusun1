@@ -2301,6 +2301,11 @@ function listenDay(){
   S.unsubDay = S.db.doc(DAYPATH(k)).onSnapshot(snap => {
     if (k !== S.jDate || busy(DAYPATH(k))) return;
     S.day = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {};
+    if ((S.day.plan || []).some(x => x && x.m)){ /* 예전 아침 안내 메모 → 준비물·메모 칸으로 합치기 */
+      S.day.plan = S.day.plan.map(x => { if (!x || !x.m) return x; const y = Object.assign({}, x); y.p = [y.p, y.m].filter(Boolean).join(', '); delete y.m; return y; });
+      if (S.uid) saveDay();
+    }
+    try { renderRoutine(); } catch (e){}
     if (S.space === 'me' && S.meTab === 'day') renderDayBoard();
     if (S.space === 'me' && S.meTab === 'plan') renderPlanPage();
     if (S.space === 'me' && S.meTab === 'jday') renderJDay();
@@ -4934,6 +4939,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.29';
 const CHANGELOG = [
   ['2.29', '12월 9일', [
+    '예전에 아침 안내에 써 둔 메모도 그날을 열면 수업 계획 "준비물 · 메모" 칸으로 합쳐져요.',
     '알림장(만들기·크게 보기)에 수업 계획 준비물이 저절로 들어가지 않게 했어요.',
     '아침 안내 시간표 옆 메모 글씨를 작게 했어요. 이 메모는 나의 공간 수업 계획의 "준비물 · 메모" 칸과 같은 칸이라, 어느 쪽에서 고쳐도 서로 바로 바뀌어요.',
   ]],
