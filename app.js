@@ -4529,6 +4529,10 @@ $('#j-week').addEventListener('click', e => { const b = e.target.closest('[data-
 /* ================= 아침 안내 (교실 도구) ================= */
 const ROUTINE = () => `data/users/${S.uid}/routine`;
 const MO = {size:1, day:null, dayKey:null, view:null};
+/* 가+ / 가- 로 고른 글씨 크기를 이 컴퓨터에 기억해요 (새로고침·새 버전 뒤에도 그대로) */
+try { const v = parseFloat(localStorage.getItem('gyomu.moSize')); if (v >= .7 && v <= 1.8) MO.size = v; } catch (e){}
+const moSizeSet = v => { MO.size = Math.round(v * 100) / 100; $('#tool-morn').style.setProperty('--mo', MO.size); try { localStorage.setItem('gyomu.moSize', MO.size); } catch (e){} moFitSoon(); };
+setTimeout(() => { const t = $('#tool-morn'); if (t) t.style.setProperty('--mo', MO.size); }, 0);
 /* 아침 안내 날짜: 기본은 오늘, 화살표로 다음 등교일을 미리 써 둘 수 있어요 */
 const moK = () => MO.view || ymd(today());
 function rt(){ S.routine = S.routine || {items:[], done:{}, extra:{}}; if (!S.routine.extra) S.routine.extra = {}; if (!S.routine.done) S.routine.done = {}; return S.routine; }
@@ -4679,8 +4683,8 @@ $('#mo-log-x').onclick = () => { $('#mo-logpop').hidden = true; $('#mo-log-btn')
 $('#mo-prev').onclick = () => { MO.view = prevSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-next').onclick = () => { MO.view = nextSchoolDay(moK()); if (MO.view === ymd(today())) MO.view = null; renderMorning(true); };
 $('#mo-today').onclick = () => { MO.view = null; renderMorning(true); };
-$('#mo-big').onclick = () => { MO.size = Math.min(1.8, MO.size + .15); $('#tool-morn').style.setProperty('--mo', MO.size); moFitSoon(); };
-$('#mo-small').onclick = () => { MO.size = Math.max(.7, MO.size - .15); $('#tool-morn').style.setProperty('--mo', MO.size); moFitSoon(); };
+$('#mo-big').onclick = () => moSizeSet(Math.min(1.8, MO.size + .15));
+$('#mo-small').onclick = () => moSizeSet(Math.max(.7, MO.size - .15));
 async function bulkLate(kind){
   const k = ymd(today());
   const late = S.journal.filter(e => e.cat === '할일' && !e.done && e.date && e.date < k);
@@ -4940,6 +4944,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.30';
 const CHANGELOG = [
   ['2.30', '12월 10일', [
+    '아침 안내: 가+ / 가- 로 맞춘 글씨 크기를 기억해요. 전에는 새로고침하거나 새 버전이 나오면 원래 크기로 돌아갔어요.',
     '아침 안내: 시간표 옆 메모 글씨를 조금 키웠어요. 📌 고정한 할 일을 ✎로 고쳐도 원래대로 돌아가던 문제를 고쳤어요.',
   ]],
   ['2.29', '12월 9일', [
