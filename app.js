@@ -4639,6 +4639,7 @@ $('#tool-morn').addEventListener('click', e => {
     const inp = li.querySelector('input'); inp.focus(); inp.select();
     li.querySelector('form').addEventListener('submit', ev => {
       ev.preventDefault(); const v = inp.value.trim(); if (!v) return; MO.editing = false;
+      const r = rt(); /* 쓰는 동안 기록이 새로 들어왔을 수 있어서 지금 것을 다시 잡아요 */
       if (daily) r.items = r.items.map(x => x.id === id ? Object.assign({}, x, {name:v.slice(0, 200)}) : x);
       else r.extra = Object.assign({}, r.extra, {[k]:(r.extra[k] || []).map(x => x.id === id ? Object.assign({}, x, {name:v.slice(0, 200)}) : x)});
       saveRoutine(); renderMorning(false); toast(daily ? '매일 할 일을 고쳤어요. 내일부터도 바뀐 이름으로 나와요.' : '고쳤어요.');
@@ -4936,8 +4937,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.29';
+const APP_VERSION = '2.30';
 const CHANGELOG = [
+  ['2.30', '12월 10일', [
+    '아침 안내: 시간표 옆 메모 글씨를 조금 키웠어요. 📌 고정한 할 일을 ✎로 고쳐도 원래대로 돌아가던 문제를 고쳤어요.',
+  ]],
   ['2.29', '12월 9일', [
     '예전에 아침 안내에 써 둔 메모도 그날을 열면 수업 계획 "준비물 · 메모" 칸으로 합쳐져요.',
     '알림장(만들기·크게 보기)에 수업 계획 준비물이 저절로 들어가지 않게 했어요.',
