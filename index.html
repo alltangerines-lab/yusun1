@@ -1704,6 +1704,9 @@ button.ic.x.armed{width:auto;padding:0 8px;font-size:12.5px!important;font-weigh
 #day-items .li .title{white-space:normal;overflow-wrap:anywhere}
 .g-calrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin-top:4px}
 .th-note{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px;vertical-align:1px;white-space:nowrap}
+.tto td.s[data-ttc]{cursor:pointer}
+.tto td.s[data-ttc]:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.tto-in{width:3.2em;padding:1px 2px;font-size:inherit;text-align:center}
 .ev-subact{display:inline-flex;align-items:center;gap:2px}
 .now-badge{display:inline-block;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-right:7px;vertical-align:2px}
 .ga-for{color:var(--accent);font-size:13.5px;font-weight:700;margin-left:4px}
@@ -2988,7 +2991,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '02087fcf2896043ad9112d29e2b98371bb6bb5be', R = 'alltangerines-lab/yusun1';
+  var SHA = 'f153d70ca1bb7636299493a2156bb6924367f323', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
