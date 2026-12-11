@@ -1865,7 +1865,7 @@ function renderTTWeek(){
     days.forEach(({i, d}) => {
       if (d.off){ if (p === 0) h += `<td class="off" rowspan="7"><input type="text" id="ttw-off-${i}" data-ttoff="${i}" value="${esc(d.off)}" aria-label="${WD[i + 1]}요일 휴일 이름"></td>`; return; }
       const v = (d.s || [])[p] || '';
-      h += `<td><input type="text" id="ttw-${i}-${p}" data-tti="${i}" data-ttp="${p}" value="${esc(v)}" title="${esc(expand(v))}" aria-label="${WD[i + 1]}요일 ${p + 1}교시"></td>`;
+      h += `<td class="${v && isJDSub(v) ? 'jd' : ''}"><input type="text" id="ttw-${i}-${p}" data-tti="${i}" data-ttp="${p}" value="${esc(v)}" title="${esc(expand(v))}" aria-label="${WD[i + 1]}요일 ${p + 1}교시"></td>`;
     });
     h += '</tr>';
   }
@@ -1917,6 +1917,8 @@ function goTTWeek(mon){
   const x = S.ttIdx[mon]; if (x) S.ttTerm = S.ttplan.terms[x.ti].key;
   renderTTWeek(); renderTTOverview();
 }
+/* 전담 선생님 과목: 과목 이름으로 골라 두면 시간표에 파랗게 표시하고 따로 세어요 */
+const isJDSub = v => ((S.profile.tabPrefs || {}).jdSubs || []).includes(expand(v));
 function renderTTOverview(){
   const terms = (S.ttplan.terms || []).filter(t => (t.weeks || []).length);
   if (!terms.length){ $('#tt-terms').innerHTML = ''; $('#tt-overview').innerHTML = '<p class="empty">시간표 파일을 올리면 학기 전체 시간표가 여기에 한눈에 보여요.</p>'; $('#tt-counts').innerHTML = ''; return; }
@@ -1941,15 +1943,18 @@ function renderTTOverview(){
       for (let p = 0; p < 6; p++){
         const v = sub[p] || '';
         if (v) counts[expand(v)] = (counts[expand(v)] || 0) + 1;
-        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''}" data-ttc="${w.mon}|${i}|${p}" title="${esc(expand(v) || '')} · 눌러서 고치기">${esc(v)}</td>`;
+        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''} ${v && isJDSub(v) ? 'jd' : ''}" data-ttc="${w.mon}|${i}|${p}" title="${esc(expand(v) || '')} · 눌러서 고치기">${esc(v)}</td>`;
       }
     });
     h += `<td class="nt">${esc((w.events || []).map(e => `${fromYmd(e.date).getMonth()+1}.${fromYmd(e.date).getDate()} ${e.text}`).join(' · '))}</td></tr>`;
   });
   $('#tt-overview').innerHTML = h + '</tbody></table></div>';
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const jdN = Object.entries(counts).filter(([n]) => isJDSub(n)).reduce((a, [, c]) => a + c, 0);
   $('#tt-counts').innerHTML = `<span class="chip acc">${esc(term.key === 'manual' ? '직접 만든 주' : term.label.replace(/^\d{4}학년도 /, ''))} 과목별 시간 · 모두 <b>${total}</b></span>` +
-    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([n, c]) => `<span class="chip">${esc(n)} <b>${c}</b></span>`).join('');
+    (jdN ? `<span class="chip">담임 <b>${total - jdN}</b></span><span class="chip jd">전담 <b>${jdN}</b></span>` : '') +
+    Object.entries(counts).sort((a, b) => (isJDSub(a[0]) - isJDSub(b[0])) || b[1] - a[1]).map(([n, c]) => `<button type="button" class="chip jdt ${isJDSub(n) ? 'jd' : ''}" data-jdsub="${esc(n)}" aria-pressed="${isJDSub(n)}" title="${isJDSub(n) ? '전담 과목 (누르면 풀어요)' : '눌러서 전담 과목으로 표시'}">${esc(n)} <b>${c}</b></button>`).join('') +
+    `<span class="hint" style="align-self:center">과목을 누르면 전담 과목으로 표시돼요(파란 굵은 글씨).</span>`;
 }
 function renderTT(){
   renderTTWeek(); renderTTOverview();
@@ -3086,6 +3091,12 @@ $('#tt-week').addEventListener('change', e => {
   saveTtplan(); renderTTOverview();
 });
 /* 학기 전체 시간표: 칸을 누르면 그 자리에서 과목을 고쳐요 */
+$('#tt-counts').addEventListener('click', e => {
+  const b = e.target.closest('[data-jdsub]'); if (!b || !S.uid) return;
+  const n = b.dataset.jdsub, tp = S.profile.tabPrefs = S.profile.tabPrefs || {}, cur = tp.jdSubs || [];
+  tp.jdSubs = cur.includes(n) ? cur.filter(x => x !== n) : cur.concat([n]);
+  saveProfile(); renderTTWeek(); renderTTOverview(); toast(tp.jdSubs.includes(n) ? `${n}을(를) 전담 과목으로 표시했어요.` : `${n} 전담 표시를 풀었어요.`);
+});
 $('#tt-overview').addEventListener('click', e => {
   const td = e.target.closest('td[data-ttc]'); if (!td || !S.uid || td.querySelector('input')) { if (td) e.stopPropagation(); return; }
   e.stopPropagation();
@@ -4974,6 +4985,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '시간표: 아래 과목별 시간에서 과목을 누르면 전담 과목으로 표시돼요. 전담 칸은 파랗게 보이고, 담임 시간 · 전담 시간을 따로 세어 줘요.',
     '시간표: 아래 "학기 전체 시간표"에서도 칸을 누르면 그 자리에서 과목을 고쳐요(Enter 저장, Esc 취소). 주 번호나 기간을 누르면 전처럼 위에서 그 주가 열려요.',
     '수업 계획 "준비물 · 메모" 제목 옆에 "☀ 아침 안내에 함께 보여요" 표시를 달았어요.',
     '평가: 과목 탭을 고르면 옆에 ✎(과목 이름 고치기)와 ×(과목째 지우기)가 나와요. 잘못 적은 과목을 고치거나 지울 수 있어요.',
