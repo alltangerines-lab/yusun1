@@ -4959,6 +4959,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '평가: 과목 탭을 고르면 옆에 ✎(과목 이름 고치기)와 ×(과목째 지우기)가 나와요. 잘못 적은 과목을 고치거나 지울 수 있어요.',
     '상담 탭: 적는 동안 알아본 학생(번호·이름)과 날짜를 아래에 보여 줘요. 학생을 못 찾으면 빨갛게 알려 줘요. 길게 쓰면 칸이 아래로 늘어나요.',
     '나의 공간 적기 칸: 길게 쓰면 옆으로 밀리지 않고 아래로 늘어나요. 버튼·캘린더 칸도 제자리에 있어요. Enter는 적기, Shift+Enter는 줄 바꿈이에요.',
   ]],
@@ -5351,6 +5352,14 @@ function renderEval(){
   const subs = [...new Set(all.map(x => x.subj || '기타'))];
   if (EV.subj !== 'all' && !subs.includes(EV.subj)) EV.subj = 'all';
   $('#ev-subj').innerHTML = all.length ? [['all', `전체 ${all.length}`]].concat(subs.map(x => [x, `${x} ${all.filter(y => (y.subj || '기타') === x).length}`])).map(([k, n]) => `<button type="button" class="stab" data-evs="${esc(k)}" ${EV.subj === k ? 'aria-current="page"' : ''}>${esc(n)}</button>`).join('') : '';
+  { const sa = $('#ev-subact'); /* 고른 과목 이름 고치기 · 과목째 지우기 */
+    if (EV.subj === 'all' || !S.uid) sa.innerHTML = '';
+    else if (EV.subRen) sa.innerHTML = `<form id="ev-subren" class="row" style="gap:4px"><input type="text" value="${esc(EV.subj)}" maxlength="20" aria-label="과목 이름" style="width:8em"><button type="submit" class="btn small primary">바꾸기</button><button type="button" class="btn small" data-evsub="cancel">취소</button></form>`;
+    else { const n = all.filter(y => (y.subj || '기타') === EV.subj).length; sa.innerHTML = IC_E('data-evsub="ren"', `"${EV.subj}" 과목 이름 고치기`) + IC_X(`data-evsub="del"`, false, `"${EV.subj}" 과목 지우기 (평가 ${n}개)`); }
+    const f = $('#ev-subren'); if (f){ const i = f.querySelector('input'); i.focus(); i.select(); f.onsubmit = ev => { ev.preventDefault(); const v = i.value.trim().slice(0, 20); const old = EV.subj; EV.subRen = false;
+      if (v && v !== old){ S.ev.items.forEach(x => { if ((x.subj || '기타') === old) x.subj = v; }); EV.subj = v; evSave(); toast(`과목 이름을 "${v}"(으)로 바꿨어요.`); }
+      renderEval(); }; }
+  }
   $$('#ev-when button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === EV.when));
   const cm = today().getMonth() + 1, nm = cm % 12 + 1;
   const thisN = all.filter(x => evMonth(x) === cm).length;
@@ -5420,7 +5429,15 @@ function renderEvPhotos(){
     : '<p class="hint" style="margin:4px 0">올린 사진이 없어요.</p>';
   hydrateImgs();
 }
-$('#ev-subj').addEventListener('click', e => { const b = e.target.closest('[data-evs]'); if (!b) return; EV.subj = b.dataset.evs; EV.open = null; EV.edit = null; renderEval(); });
+$('#ev-subact').addEventListener('click', e => {
+  const b = e.target.closest('[data-evsub]'); if (!b || !S.uid) return; const a = b.dataset.evsub;
+  if (a === 'ren'){ EV.subRen = true; renderEval(); return; }
+  if (a === 'cancel'){ EV.subRen = false; renderEval(); return; }
+  if (a === 'del'){ const sj = EV.subj, mine = S.ev.items.filter(y => (y.subj || '기타') === sj), withRes = mine.filter(evResN).length;
+    if (!twoStep(b, withRes ? `결과 있는 평가 ${withRes}개도 지워져요. 지울까요?` : `평가 ${mine.length}개 지울까요?`)) return;
+    S.ev.items = S.ev.items.filter(y => (y.subj || '기타') !== sj); EV.subj = 'all'; EV.open = null; EV.edit = null; evSave(); renderEval(); toast(`"${sj}" 과목을 지웠어요.`); }
+});
+$('#ev-subj').addEventListener('click', e => { const b = e.target.closest('[data-evs]'); if (!b) return; EV.subRen = false; EV.subj = b.dataset.evs; EV.open = null; EV.edit = null; renderEval(); });
 $('#ev-done-tg').onclick = () => { EV.showDone = !EV.showDone; renderEval(); };
 $('#ev-sort').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; EV.sort = b.dataset.v; try { localStorage.setItem('evSort', EV.sort); } catch (er){} renderEval(); });
 $('#ev-when').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; EV.when = b.dataset.v; renderEval(); });
