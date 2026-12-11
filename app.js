@@ -1955,6 +1955,13 @@ function renderTTOverview(){
     (jdN ? `<span class="chip">담임 <b>${total - jdN}</b></span><span class="chip jd">전담 <b>${jdN}</b></span>` : '') +
     Object.entries(counts).sort((a, b) => (isJDSub(a[0]) - isJDSub(b[0])) || b[1] - a[1]).map(([n, c]) => `<button type="button" class="chip jdt ${isJDSub(n) ? 'jd' : ''}" data-jdsub="${esc(n)}" aria-pressed="${isJDSub(n)}" title="${isJDSub(n) ? '전담 과목 (누르면 풀어요)' : '눌러서 전담 과목으로 표시'}">${esc(n)} <b>${c}</b></button>`).join('') +
     `<span class="hint" style="align-self:center">과목을 누르면 전담 과목으로 표시돼요(파란 굵은 글씨).</span>`;
+  { /* 전담 과목 목표 시수 (학기마다) */
+    const jds = Object.keys(counts).filter(isJDSub), tg = (((S.profile.tabPrefs || {}).jdTarget || {})[term.key]) || {};
+    $('#tt-jdtgt').innerHTML = jds.length ? `<b class="jdt-h">전담 시수 맞추기 · ${esc(term.key === 'manual' ? '직접 만든 주' : term.label.replace(/^\d{4}학년도 /, ''))}</b>` + jds.map(n => {
+      const c = counts[n] || 0, t = +tg[n] || 0, d = c - t;
+      const st = !t ? '<span class="hint">목표를 적어 주세요</span>' : d === 0 ? '<span class="jdt-st ok">딱 맞아요</span>' : d > 0 ? `<span class="jdt-st over">${d}시간 넘쳐요</span>` : `<span class="jdt-st short">${-d}시간 모자라요</span>`;
+      return `<span class="jdt-row"><b>${esc(n)}</b> 지금 <b>${c}</b> / 목표 <input type="number" min="0" max="200" data-jdtgt="${esc(n)}" value="${t || ''}" aria-label="${esc(n)} 목표 시수" ${S.uid ? '' : 'disabled'}> ${st}</span>`;
+    }).join('') : ''; }
 }
 function renderTT(){
   renderTTWeek(); renderTTOverview();
@@ -3091,6 +3098,12 @@ $('#tt-week').addEventListener('change', e => {
   saveTtplan(); renderTTOverview();
 });
 /* 학기 전체 시간표: 칸을 누르면 그 자리에서 과목을 고쳐요 */
+$('#tt-jdtgt').addEventListener('change', e => {
+  const i = e.target.closest('[data-jdtgt]'); if (!i || !S.uid) return;
+  const tp = S.profile.tabPrefs = S.profile.tabPrefs || {}, all = tp.jdTarget = Object.assign({}, tp.jdTarget || {}), tk = S.ttTerm;
+  all[tk] = Object.assign({}, all[tk] || {}, {[i.dataset.jdtgt]:Math.max(0, parseInt(i.value, 10) || 0)});
+  saveProfile(); renderTTOverview();
+});
 $('#tt-counts').addEventListener('click', e => {
   const b = e.target.closest('[data-jdsub]'); if (!b || !S.uid) return;
   const n = b.dataset.jdsub, tp = S.profile.tabPrefs = S.profile.tabPrefs || {}, cur = tp.jdSubs || [];
@@ -4985,6 +4998,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '시간표: 전담 과목마다 학기 목표 시수를 적으면 지금 시간표와 견줘서 "딱 맞아요 / ○시간 넘쳐요 / ○시간 모자라요"를 보여 줘요. 위쪽 학기 단추로 1학기·2학기를 바꿔 가며 따로 적어요.',
     '시간표: 아래 과목별 시간에서 과목을 누르면 전담 과목으로 표시돼요. 전담 칸은 파랗게 보이고, 담임 시간 · 전담 시간을 따로 세어 줘요.',
     '시간표: 아래 "학기 전체 시간표"에서도 칸을 누르면 그 자리에서 과목을 고쳐요(Enter 저장, Esc 취소). 주 번호나 기간을 누르면 전처럼 위에서 그 주가 열려요.',
     '수업 계획 "준비물 · 메모" 제목 옆에 "☀ 아침 안내에 함께 보여요" 표시를 달았어요.',
