@@ -1941,7 +1941,7 @@ function renderTTOverview(){
       for (let p = 0; p < 6; p++){
         const v = sub[p] || '';
         if (v) counts[expand(v)] = (counts[expand(v)] || 0) + 1;
-        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''}" title="${esc(expand(v))}">${esc(v)}</td>`;
+        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''}" data-ttc="${w.mon}|${i}|${p}" title="${esc(expand(v) || '')} · 눌러서 고치기">${esc(v)}</td>`;
       }
     });
     h += `<td class="nt">${esc((w.events || []).map(e => `${fromYmd(e.date).getMonth()+1}.${fromYmd(e.date).getDate()} ${e.text}`).join(' · '))}</td></tr>`;
@@ -3085,6 +3085,21 @@ $('#tt-week').addEventListener('change', e => {
   else return;
   saveTtplan(); renderTTOverview();
 });
+/* 학기 전체 시간표: 칸을 누르면 그 자리에서 과목을 고쳐요 */
+$('#tt-overview').addEventListener('click', e => {
+  const td = e.target.closest('td[data-ttc]'); if (!td || !S.uid || td.querySelector('input')) { if (td) e.stopPropagation(); return; }
+  e.stopPropagation();
+  const [mon, i, p] = td.dataset.ttc.split('|'), w = weekAt(mon); if (!w) return;
+  const d = w.days[+i] = w.days[+i] || {s:[]}, cur = (d.s || [])[+p] || '';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.value = cur; inp.className = 'tto-in'; inp.maxLength = 12; inp.setAttribute('aria-label', `${WD[+i + 1]}요일 ${+p + 1}교시 과목`);
+  td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const fin = ok => { if (done) return; done = true; const v = inp.value.trim();
+    if (ok && v !== cur){ d.s = d.s || []; while (d.s.length < 6) d.s.push(''); d.s[+p] = v; saveTtplan(); if (mon === S.ttMon) renderTTWeek(); toast(`${fmtMD(ymd(addDays(fromYmd(mon), +i)))} ${+p + 1}교시를 ${v ? expand(v) : '빈칸'}(으)로 바꿨어요.`); }
+    renderTTOverview(); };
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
+  inp.addEventListener('blur', () => fin(true));
+}, true);
 $('#tt-week').addEventListener('focusout', () => setTimeout(() => { if (!(document.activeElement && document.activeElement.closest('#tt-week'))) renderTTWeek(); }, 0));
 $('#tt-note').addEventListener('change', e => {
   const w = weekAt(S.ttMon); if (!w || !S.uid) return;
@@ -4959,6 +4974,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '시간표: 아래 "학기 전체 시간표"에서도 칸을 누르면 그 자리에서 과목을 고쳐요(Enter 저장, Esc 취소). 주 번호나 기간을 누르면 전처럼 위에서 그 주가 열려요.',
     '수업 계획 "준비물 · 메모" 제목 옆에 "☀ 아침 안내에 함께 보여요" 표시를 달았어요.',
     '평가: 과목 탭을 고르면 옆에 ✎(과목 이름 고치기)와 ×(과목째 지우기)가 나와요. 잘못 적은 과목을 고치거나 지울 수 있어요.',
     '상담 탭: 적는 동안 알아본 학생(번호·이름)과 날짜를 아래에 보여 줘요. 학생을 못 찾으면 빨갛게 알려 줘요. 길게 쓰면 칸이 아래로 늘어나요.',
