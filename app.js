@@ -2877,7 +2877,18 @@ async function addEntryFrom(stageName, inputSel, opts){
   try { const ref = await S.db.doc(PROFILE()).collection('journal').add(entry); if (ref && ref.id && inputSel === '#j-input' && entry.date) setTimeout(() => addAfter('j:' + ref.id, '#cal-also-j'), 300); } catch (e){ wErr(e, false); return; }
   $(inputSel).value = ''; S.stage[stageName] = []; renderStage(stageName); toast(`${fmtMD(entry.date)} ${cat} 기록으로 적었어요.`);
 }
-$('#cns-form').addEventListener('submit', ev => { ev.preventDefault(); addEntryFrom('cns', '#cns-input', {cat:$('#cns-cat').value}); });
+$('#cns-form').addEventListener('submit', ev => { ev.preventDefault(); addEntryFrom('cns', '#cns-input', {cat:$('#cns-cat').value}).then(() => { cnsPrev(); cnsGrow(); }); });
+/* 상담 칸: 번호·이름 알아본 것을 아래에 보여 주고, 길게 쓰면 아래로 늘어나요 */
+function cnsPrev(){
+  const v = $('#cns-input').value.trim(), el = $('#cns-preview'); if (!v){ el.innerHTML = ''; return; }
+  const p = parseLine(v, {students:true});
+  el.innerHTML = [`<span class="chip">날짜 <b>${fmtMD(p.date || ymd(today()))}</b></span>`, p.time ? `<span class="chip">시각 <b>${p.time}</b></span>` : '',
+    p.students.length ? `<span class="chip">학생 <b>${esc(p.students.map(stuName).join(', '))}</b></span>` : '<span class="chip red">학생을 못 찾았어요 · 번호(5번)나 이름을 써 주세요</span>',
+    `<span class="chip">내용 <b>${esc(p.text || '—')}</b></span>`].join('');
+}
+const cnsGrow = () => { const t = $('#cns-input'); if (!t.value){ t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+$('#cns-input').addEventListener('input', () => { cnsPrev(); cnsGrow(); });
+$('#cns-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#cns-form').requestSubmit(); } });
 $('#stu-close').onclick = () => { RC.open = false; renderMe(); };
 $('#p-stu').addEventListener('click', e => { const b = e.target.closest('[data-srshow]'); if (!b) return; STUR.show = +b.dataset.srshow; renderStu(); setTimeout(() => { const el = $('#p-stu [data-srf="phone"]'); if (el) el.focus(); }, 0); });
 $('#p-stu').addEventListener('change', e => {
@@ -4948,6 +4959,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '상담 탭: 적는 동안 알아본 학생(번호·이름)과 날짜를 아래에 보여 줘요. 학생을 못 찾으면 빨갛게 알려 줘요. 길게 쓰면 칸이 아래로 늘어나요.',
     '나의 공간 적기 칸: 길게 쓰면 옆으로 밀리지 않고 아래로 늘어나요. 버튼·캘린더 칸도 제자리에 있어요. Enter는 적기, Shift+Enter는 줄 바꿈이에요.',
   ]],
   ['2.30', '12월 10일', [
