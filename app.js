@@ -1638,7 +1638,7 @@ function renderWeekTasks(){
   const wide = WIDE_MQ.matches, r = dueHtml(false, wide ? 3 : 0);
   $('#th-wk-n').textContent = r.n ? `${r.n}개 남음` : '';
   $('#th-wk').innerHTML = r.html; $('#th-wk').classList.toggle('row1', wide); $('#th-wk').style.setProperty('--n', r.cols || 1);
-  if (S.space === 'me') renderMeGrade();
+  if (S.space === 'me' || (S.space === 'grade' && S.page === 'main')) renderMeGrade();
 }
 /* 큰 모니터 학년 첫 화면: 학년 참고사항을 입력 칸 아래로 옮겨요 */
 function placeGmemo(){
@@ -1660,7 +1660,16 @@ function renderMeGrade(){
   $('#mg-ev').innerHTML = evs.length ? evs.map(e => `<li class="${e.done ? 'done' : ''}"><span class="d mono">${mdShort(e.date)}(${WD[fromYmd(e.date).getDay()]})</span><span class="t"><span class="kdot k-${evKind(e)}"></span>${esc(e.title)}${e.time ? ` <small class="mono">${e.time}</small>` : ''}${e.who && e.who !== '전체' ? ` <span class="chip acc">${esc(clsLabel(e.who))}</span>` : ''}</span></li>`).join('') : '<li class="hint">앞으로 7일 동안 학년 일정이 없어요.</li>';
   $('#mg-who').textContent = my ? `학년 전체 + ${my}` : '학년 전체 (명부 탭에서 맡은 반을 고르면 우리 반 일도 모여요)';
 }
-function renderGrade(){ renderKindPick(); renderGMemo(); renderHeader(); renderTabList(); renderPageHead(); renderGradeToday(); renderCal(); renderDay(); renderTasks(); renderNotices(); renderLinks(); resolveNames(); }
+/* '우리 학년'(다가오는 일정 · 끝낼 일) 칸을 학년 공간 첫 화면에도 옮겨 보여요 */
+let mgSlot = null;
+function mgHost(){
+  const el = $('#me-grade'); if (!el) return;
+  if (!mgSlot){ mgSlot = document.createComment('me-grade'); el.parentNode.insertBefore(mgSlot, el); }
+  const want = S.space === 'grade' && S.page === 'main';
+  if (want && el.parentNode !== $('#v-grade')){ $('#v-grade').appendChild(el); renderMeGrade(); }
+  else if (!want && el.parentNode === $('#v-grade')) mgSlot.parentNode.insertBefore(el, mgSlot.nextSibling);
+}
+function renderGrade(){ mgHost(); renderKindPick(); renderGMemo(); renderHeader(); renderTabList(); renderPageHead(); renderGradeToday(); renderCal(); renderDay(); renderTasks(); renderNotices(); renderLinks(); resolveNames(); }
 
 /* ---------- me render ---------- */
 function attLabel(a){ return a ? `${a.reason}${a.kind}` : ''; }
@@ -2294,7 +2303,7 @@ function rosSplitSetup(){
 function rosOpenCard(no){ S.selStu = no; S.stuCat = 'all'; RC.open = true; if (S.meTab !== 'roster') go('me-roster'); else renderMe();
   setTimeout(() => { const rr = $('#p-roster .ros-right'); if (rr && window.innerWidth < 1200) rr.scrollIntoView({block:'start', behavior:'smooth'}); }, 50); }
 const stuShown = () => S.space === 'me' && S.meTab === 'roster' && RC.open && S.selStu != null;
-function renderMe(){
+function renderMe(){ mgHost();
   if (isJD() && (S.meTab === 'jday' || S.meTab === 'jles')) S.meTab = JV.v === 'detail' ? 'jles' : 'jday';
   if (S.meTab === 'stu' && !isJD()){ S.meTab = 'roster'; RC.open = S.selStu != null; }
   rosSplitSetup();
@@ -5037,6 +5046,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '학년 공간 첫 화면(넓은 화면): 왼쪽 일정·할 일 넣기 아래에 "우리 학년"(다가오는 학년 일정 · 끝낼 일)이 떠요. 학년 참고사항은 오른쪽 위, 공지는 그 아래로 옮겼어요. 화면 전체는 스크롤 없이 칸마다 따로 스크롤돼요.',
     '수업자료 단원 목차: 1~6학년 모든 과목·출판사 진도표(업무가방 교육과정부)를 넣었어요. 과목을 고르고 출판사만 고르면 1·2학기 대단원이 바로 들어가요. 5·6학년 실과, 1·2학년 통합 과목도 생겼어요.',
     '시간표: "전담 시간 정하기"에서 요일·교시마다 전담 과목을 골라 두면 그 자리만 전담으로 세고, [이 학기 모든 주를 이대로 채우기]로 학기 전체를 한꺼번에 바꿔요(휴일은 그대로).',
     '시간표: 전담 과목마다 학기 목표 시수를 적으면 지금 시간표와 견줘서 "딱 맞아요 / ○시간 넘쳐요 / ○시간 모자라요"를 보여 줘요. 위쪽 학기 단추로 1학기·2학기를 바꿔 가며 따로 적어요.',
