@@ -2799,6 +2799,10 @@ $('#t-del').onclick = async () => {
 };
 
 $('#j-input').addEventListener('input', renderJPreview);
+/* 길게 쓰면 옆으로 밀리지 않고 아래로 늘어나요. Enter는 적기, Shift+Enter는 줄 바꿈 */
+const jGrow = () => { const t = $('#j-input'); if (!t.value){ t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; };
+$('#j-input').addEventListener('input', jGrow);
+$('#j-input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); $('#j-form').requestSubmit(); } });
 $('#j-form').addEventListener('submit', async ev => {
   ev.preventDefault();
   if (!S.db || !S.uid){ toast('로그인한 상태로 열어야 기록할 수 있어요.'); return; }
@@ -2809,7 +2813,7 @@ $('#j-form').addEventListener('submit', async ev => {
     att:cat === '출결' ? inferAtt(p.text, p.students.length > 0) : null, prio:p.prio || '보통', area:areaOf(p), imgs:S.stage.j.slice(), every:cat === '할일' ? p.every || null : null, eom:!!p.eom, done:false, createdAt:Date.now()};
   try { await S.db.doc(PROFILE()).collection('journal').add(entry); }
   catch (e){ wErr(e, false); return; }
-  $('#j-input').value = ''; S.jForced = null; S.stage.j = []; renderStage('j'); renderCats(); renderJPreview();
+  $('#j-input').value = ''; jGrow(); S.jForced = null; S.stage.j = []; renderStage('j'); renderCats(); renderJPreview();
   if (cat === '할일') toast(entry.date ? `${fmtMD(entry.date)} 할 일로 적었어요.` : '언젠가 할 일로 적었어요.');
   else if (entry.date !== S.jDate) toast(`${fmtMD(entry.date)}에 적었어요.`); else toast('적었어요.');
 });
@@ -4941,8 +4945,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.30';
+const APP_VERSION = '2.31';
 const CHANGELOG = [
+  ['2.31', '12월 11일', [
+    '나의 공간 적기 칸: 길게 쓰면 옆으로 밀리지 않고 아래로 늘어나요. 버튼·캘린더 칸도 제자리에 있어요. Enter는 적기, Shift+Enter는 줄 바꿈이에요.',
+  ]],
   ['2.30', '12월 10일', [
     '아침 안내: 가+ / 가- 로 맞춘 글씨 크기를 기억해요. 전에는 새로고침하거나 새 버전이 나오면 원래 크기로 돌아갔어요.',
     '아침 안내: 시간표 옆 메모 글씨를 조금 키웠어요. 📌 고정한 할 일을 ✎로 고쳐도 원래대로 돌아가던 문제를 고쳤어요.',
