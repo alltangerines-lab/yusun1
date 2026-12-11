@@ -1705,6 +1705,15 @@ button.ic.x.armed{width:auto;padding:0 8px;font-size:12.5px!important;font-weigh
 .g-calrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin-top:4px}
 .th-note{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:1px 8px;vertical-align:1px;white-space:nowrap}
 .tto td.s.jd,.ttw td.jd,.ttw td.jd input{background:color-mix(in srgb,#3b82f6 13%,var(--surface));color:color-mix(in srgb,#2563eb 80%,var(--fg));font-weight:800}
+.tt-jdtgt{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
+.tt-jdtgt:empty{display:none}
+.jdt-h{font-size:13px;color:color-mix(in srgb,#2563eb 80%,var(--fg))}
+.jdt-row{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:4px 10px;border-radius:10px;background:color-mix(in srgb,#3b82f6 8%,var(--surface))}
+.jdt-row input{width:4.2em;padding:3px 6px;text-align:center}
+.jdt-st{font-weight:700;border-radius:999px;padding:1px 8px;font-size:12.5px}
+.jdt-st.ok{color:#15803d;background:color-mix(in srgb,#22c55e 15%,var(--surface))}
+.jdt-st.over{color:var(--danger,#c0392b);background:color-mix(in srgb,var(--danger,#c0392b) 12%,var(--surface))}
+.jdt-st.short{color:#b45309;background:color-mix(in srgb,#f59e0b 16%,var(--surface))}
 .chip.jd{background:color-mix(in srgb,#3b82f6 16%,var(--surface));color:var(--fg)}
 button.chip.jdt{border:1px solid transparent;cursor:pointer;font:inherit;font-size:12px}
 button.chip.jdt:hover{border-color:#3b82f6}
@@ -2435,6 +2444,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
             </div>
             <div id="tt-overview"></div>
             <div class="tt-counts" id="tt-counts"></div>
+            <div class="tt-jdtgt" id="tt-jdtgt"></div>
           </div>
           <details class="addform">
             <summary>파일에 없는 주에 쓸 기본 시간표</summary>
@@ -2995,7 +3005,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '653c6d90ce5bd82202de8e50bdd58263175ed314', R = 'alltangerines-lab/yusun1';
+  var SHA = 'cf6b6f6ff7ec4d09f9603c1787b2374284a37fb3', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
