@@ -1703,6 +1703,7 @@ button.ic.x.armed{width:auto;padding:0 8px;font-size:12.5px!important;font-weigh
 .ic-acts .ic-cal{font-size:13px;margin-right:2px}
 #day-items .li .title{white-space:normal;overflow-wrap:anywhere}
 .g-calrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;margin-top:4px}
+.ev-subact{display:inline-flex;align-items:center;gap:2px}
 .now-badge{display:inline-block;background:var(--accent);color:#fff;font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px;margin-right:7px;vertical-align:2px}
 .ga-for{color:var(--accent);font-size:13.5px;font-weight:700;margin-left:4px}
 body[data-space="grade"][data-page="main"] #v-grade .pg-calendar:not(.addcard):not(.pg-daily){grid-column:2 !important;grid-row:2 / -1 !important;display:flex;flex-direction:column;min-height:0;padding-bottom:8px}
@@ -2184,7 +2185,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
             <input type="file" id="ev-file" accept=".hwpx" hidden>
           </div>
           <div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:8px">
-            <nav class="jg-tabs" id="ev-subj" aria-label="과목" style="margin:0"></nav>
+            <nav class="jg-tabs" id="ev-subj" aria-label="과목" style="margin:0"></nav><span id="ev-subact" class="ev-subact"></span>
             <span class="grow"></span>
             <div class="seg" role="group" aria-label="정렬" id="ev-sort"><button type="button" data-v="subj" aria-pressed="true">문서 순서</button><button type="button" data-v="when" aria-pressed="false">시기순</button></div>
             <div class="seg" role="group" aria-label="시기" id="ev-when"><button type="button" data-v="all" aria-pressed="true">전체</button><button type="button" data-v="now" aria-pressed="false">이번 달</button><button type="button" data-v="next" aria-pressed="false">다음 달까지</button></div>
@@ -2986,7 +2987,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '31f0c71d11fa1e4bf758d02bc5770ea05e6f2d5c', R = 'alltangerines-lab/yusun1';
+  var SHA = '04dcaa39c3efbb3a5b45d8f71b5a7829966387a1', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
