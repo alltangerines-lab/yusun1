@@ -1865,7 +1865,7 @@ function renderTTWeek(){
     days.forEach(({i, d}) => {
       if (d.off){ if (p === 0) h += `<td class="off" rowspan="7"><input type="text" id="ttw-off-${i}" data-ttoff="${i}" value="${esc(d.off)}" aria-label="${WD[i + 1]}요일 휴일 이름"></td>`; return; }
       const v = (d.s || [])[p] || '';
-      h += `<td class="${v && isJDSub(v) ? 'jd' : ''}"><input type="text" id="ttw-${i}-${p}" data-tti="${i}" data-ttp="${p}" value="${esc(v)}" title="${esc(expand(v))}" aria-label="${WD[i + 1]}요일 ${p + 1}교시"></td>`;
+      h += `<td class="${cellJD(i, p, v) ? 'jd' : ''}"><input type="text" id="ttw-${i}-${p}" data-tti="${i}" data-ttp="${p}" value="${esc(v)}" title="${esc(expand(v))}" aria-label="${WD[i + 1]}요일 ${p + 1}교시"></td>`;
     });
     h += '</tr>';
   }
@@ -1918,7 +1918,9 @@ function goTTWeek(mon){
   renderTTWeek(); renderTTOverview();
 }
 /* 전담 선생님 과목: 과목 이름으로 골라 두면 시간표에 파랗게 표시하고 따로 세어요 */
-const isJDSub = v => ((S.profile.tabPrefs || {}).jdSubs || []).includes(expand(v));
+const isJDSub = v => ((S.profile.tabPrefs || {}).jdSubs || []).includes(expand(v)) || Object.values((S.profile.tabPrefs || {}).jdSlots || {}).some(x => expand(x) === expand(v));
+/* 칸 하나가 전담인지: 전담 시간(요일·교시)을 정해 두었으면 그 자리의 그 과목만, 아니면 과목 이름으로 */
+const cellJD = (i, p, v) => { if (!v) return false; const sl = (S.profile.tabPrefs || {}).jdSlots || {}; return Object.keys(sl).length ? !!sl[i + '-' + p] && expand(sl[i + '-' + p]) === expand(v) : isJDSub(v); };
 function renderTTOverview(){
   const terms = (S.ttplan.terms || []).filter(t => (t.weeks || []).length);
   if (!terms.length){ $('#tt-terms').innerHTML = ''; $('#tt-overview').innerHTML = '<p class="empty">시간표 파일을 올리면 학기 전체 시간표가 여기에 한눈에 보여요.</p>'; $('#tt-counts').innerHTML = ''; return; }
@@ -1933,7 +1935,7 @@ function renderTTOverview(){
   let h = '<div class="tablewrap"><table class="tto"><thead><tr><th rowspan="2">주</th><th rowspan="2">기간</th>' +
     [1, 2, 3, 4, 5].map(i => `<th colspan="6" class="dg">${WD[i]}</th>`).join('') + '<th rowspan="2">학교 행사</th></tr><tr class="per">' +
     [1, 2, 3, 4, 5].map(() => [1, 2, 3, 4, 5, 6].map(p => `<th class="${p === 1 ? 'dg' : ''}">${p}</th>`).join('')).join('') + '</tr></thead><tbody>';
-  const counts = {};
+  const counts = {}, jdCounts = {}, raw = {};
   weeks.forEach(w => {
     h += `<tr class="${w.mon === curMon ? 'cur' : ''} ${w.mon === S.ttMon ? 'sel' : ''}" data-act="tt-goweek" data-mon="${w.mon}"><td class="wk">${w.no || ''}</td><td class="rg">${esc(w.range || '')}</td>`;
     [0, 1, 2, 3, 4].forEach(i => {
@@ -1943,26 +1945,59 @@ function renderTTOverview(){
       for (let p = 0; p < 6; p++){
         const v = sub[p] || '';
         if (v) counts[expand(v)] = (counts[expand(v)] || 0) + 1;
-        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''} ${v && isJDSub(v) ? 'jd' : ''}" data-ttc="${w.mon}|${i}|${p}" title="${esc(expand(v) || '')} · 눌러서 고치기">${esc(v)}</td>`;
+        if (v) raw[expand(v)] = Object.assign(raw[expand(v)] || {}, {[v]:((raw[expand(v)] || {})[v] || 0) + 1});
+        const jdc = cellJD(i, p, v); if (jdc) jdCounts[expand(v)] = (jdCounts[expand(v)] || 0) + 1;
+        h += `<td class="s ${p === 0 ? 'dg' : ''} ${k === tk && v ? 'today' : ''} ${jdc ? 'jd' : ''}" data-ttc="${w.mon}|${i}|${p}" title="${esc(expand(v) || '')} · 눌러서 고치기">${esc(v)}</td>`;
       }
     });
     h += `<td class="nt">${esc((w.events || []).map(e => `${fromYmd(e.date).getMonth()+1}.${fromYmd(e.date).getDate()} ${e.text}`).join(' · '))}</td></tr>`;
   });
   $('#tt-overview').innerHTML = h + '</tbody></table></div>';
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const jdN = Object.entries(counts).filter(([n]) => isJDSub(n)).reduce((a, [, c]) => a + c, 0);
+  const jdN = Object.values(jdCounts).reduce((a, c) => a + c, 0);
+  TTJ.raw = raw; TTJ.weeks = weeks;
   $('#tt-counts').innerHTML = `<span class="chip acc">${esc(term.key === 'manual' ? '직접 만든 주' : term.label.replace(/^\d{4}학년도 /, ''))} 과목별 시간 · 모두 <b>${total}</b></span>` +
     (jdN ? `<span class="chip">담임 <b>${total - jdN}</b></span><span class="chip jd">전담 <b>${jdN}</b></span>` : '') +
     Object.entries(counts).sort((a, b) => (isJDSub(a[0]) - isJDSub(b[0])) || b[1] - a[1]).map(([n, c]) => `<button type="button" class="chip jdt ${isJDSub(n) ? 'jd' : ''}" data-jdsub="${esc(n)}" aria-pressed="${isJDSub(n)}" title="${isJDSub(n) ? '전담 과목 (누르면 풀어요)' : '눌러서 전담 과목으로 표시'}">${esc(n)} <b>${c}</b></button>`).join('') +
     `<span class="hint" style="align-self:center">과목을 누르면 전담 과목으로 표시돼요(파란 굵은 글씨).</span>`;
   { /* 전담 과목 목표 시수 (학기마다) */
-    const jds = Object.keys(counts).filter(isJDSub), tg = (((S.profile.tabPrefs || {}).jdTarget || {})[term.key]) || {};
+    const jds = Object.keys(counts).filter(isJDSub).concat(Object.keys(jdCounts).filter(n => !isJDSub(n))), tg = (((S.profile.tabPrefs || {}).jdTarget || {})[term.key]) || {};
     $('#tt-jdtgt').innerHTML = jds.length ? `<b class="jdt-h">전담 시수 맞추기 · ${esc(term.key === 'manual' ? '직접 만든 주' : term.label.replace(/^\d{4}학년도 /, ''))}</b>` + jds.map(n => {
-      const c = counts[n] || 0, t = +tg[n] || 0, d = c - t;
+      const c = jdCounts[n] || 0, t = +tg[n] || 0, d = c - t;
       const st = !t ? '<span class="hint">목표를 적어 주세요</span>' : d === 0 ? '<span class="jdt-st ok">딱 맞아요</span>' : d > 0 ? `<span class="jdt-st over">${d}시간 넘쳐요</span>` : `<span class="jdt-st short">${-d}시간 모자라요</span>`;
       return `<span class="jdt-row"><b>${esc(n)}</b> 지금 <b>${c}</b> / 목표 <input type="number" min="0" max="200" data-jdtgt="${esc(n)}" value="${t || ''}" aria-label="${esc(n)} 목표 시수" ${S.uid ? '' : 'disabled'}> ${st}</span>`;
     }).join('') : ''; }
+  renderJDSlots();
 }
+/* 전담 시간 정하기: 요일·교시마다 전담 과목을 골라 두고, 학기 전체에 한꺼번에 채워요 */
+const TTJ = {raw:{}, weeks:[]};
+function renderJDSlots(){
+  const el = $('#tt-jdslot-b'); if (!el) return;
+  const tp = S.profile.tabPrefs || {}, sl = tp.jdSlots || {}, subs = [...new Set((tp.jdSubs || []).concat(Object.values(sl).map(expand)))];
+  if (!subs.length){ el.innerHTML = '<p class="hint" style="margin:0">먼저 위 과목별 시간에서 전담 과목(예: 체육, 영어)을 눌러 주세요.</p>'; return; }
+  if (el.contains(document.activeElement)) return;
+  let h = '<div class="tablewrap"><table class="ttw jds"><thead><tr><th>교시</th>' + [1, 2, 3, 4, 5].map(d => `<th>${WD[d]}</th>`).join('') + '</tr></thead><tbody>';
+  for (let p = 0; p < 6; p++){
+    h += `<tr><td class="p">${p + 1}</td>` + [0, 1, 2, 3, 4].map(i => { const v = sl[i + '-' + p] || ''; return `<td class="${v ? 'jd' : ''}"><select data-jds="${i}-${p}" aria-label="${WD[i + 1]}요일 ${p + 1}교시 전담"><option value="">—</option>${subs.map(n => `<option ${expand(v) === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></td>`; }).join('') + '</tr>';
+  }
+  const n = Object.keys(sl).length;
+  el.innerHTML = h + `</tbody></table></div><div class="row" style="margin-top:8px"><span class="hint grow">${n ? `전담 시간 ${n}칸을 정했어요. 이제 그 자리의 전담 과목만 전담으로 세어요(예: 생존수영 주간 담임 체육은 빼고).` : '칸을 고르면 그 시간만 전담으로 세어요.'}</span>${n ? '<button type="button" class="btn small primary" id="jds-fill">이 학기 모든 주를 이대로 채우기</button>' : ''}</div>`;
+}
+$('#tt-jdslot').addEventListener('change', e => {
+  const sel = e.target.closest('[data-jds]'); if (!sel || !S.uid) return;
+  const tp = S.profile.tabPrefs = S.profile.tabPrefs || {}, sl = tp.jdSlots = Object.assign({}, tp.jdSlots || {});
+  if (sel.value) sl[sel.dataset.jds] = sel.value; else delete sl[sel.dataset.jds];
+  saveProfile(); sel.blur(); renderTTWeek(); renderTTOverview();
+});
+$('#tt-jdslot').addEventListener('click', e => {
+  const b = e.target.closest('#jds-fill'); if (!b || !S.uid) return;
+  const sl = (S.profile.tabPrefs || {}).jdSlots || {}, weeks = TTJ.weeks || [];
+  if (!twoStep(b, `${weeks.length}주 전체 덮어쓸까요?`)) return;
+  const short = n => { const m = TTJ.raw[n] || {}; return Object.keys(m).sort((a, c) => m[c] - m[a])[0] || n; };
+  let k = 0;
+  weeks.forEach(w => Object.entries(sl).forEach(([key, n]) => { const [i, p] = key.split('-').map(Number); const d = w.days[i]; if (!d || d.off) return; d.s = d.s || []; while (d.s.length < 6) d.s.push(''); if (expand(d.s[p] || '') !== expand(n)){ d.s[p] = short(expand(n)); k++; } }));
+  b.blur(); saveTtplan(); renderTTWeek(); renderTTOverview(); toast(k ? `${k}칸을 전담 시간표대로 바꿨어요. 휴일은 그대로 뒀어요.` : '이미 전담 시간표대로 되어 있어요.');
+});
 function renderTT(){
   renderTTWeek(); renderTTOverview();
   if (document.activeElement && document.activeElement.closest('#tt')) return;
@@ -4998,6 +5033,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '시간표: "전담 시간 정하기"에서 요일·교시마다 전담 과목을 골라 두면 그 자리만 전담으로 세고, [이 학기 모든 주를 이대로 채우기]로 학기 전체를 한꺼번에 바꿔요(휴일은 그대로).',
     '시간표: 전담 과목마다 학기 목표 시수를 적으면 지금 시간표와 견줘서 "딱 맞아요 / ○시간 넘쳐요 / ○시간 모자라요"를 보여 줘요. 위쪽 학기 단추로 1학기·2학기를 바꿔 가며 따로 적어요.',
     '시간표: 아래 과목별 시간에서 과목을 누르면 전담 과목으로 표시돼요. 전담 칸은 파랗게 보이고, 담임 시간 · 전담 시간을 따로 세어 줘요.',
     '시간표: 아래 "학기 전체 시간표"에서도 칸을 누르면 그 자리에서 과목을 고쳐요(Enter 저장, Esc 취소). 주 번호나 기간을 누르면 전처럼 위에서 그 주가 열려요.',
