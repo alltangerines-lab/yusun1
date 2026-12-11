@@ -311,6 +311,10 @@ label.f{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500
 .quick{display:grid;gap:8px}
 .quick .line{display:flex;gap:8px;align-items:center}
 .quick .line input{flex:1;min-width:0;font-size:15px;padding:10px 12px}
+.quick .line{align-items:flex-start}
+.quick .line textarea.j-grow{flex:1;min-width:0;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;resize:none;overflow:hidden;min-height:0;height:auto}
+.mr-input,.mr-input .card-b{min-width:0}
+.preview .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .preview{display:flex;gap:6px;flex-wrap:wrap;min-height:24px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .chip b{color:var(--fg);font-weight:600}
@@ -2069,7 +2073,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
       <div class="card mr-input" style="margin-bottom:16px">
         <div class="card-b quick" style="padding-top:14px">
           <form class="line" id="j-form">
-            <input type="text" id="j-input" autocomplete="off" placeholder="예: 3번 지각 병원 다녀옴  ·  내일 15시 5번 학부모 상담  ·  금요일까지 계획서 올리기 #할일 !높음">
+            <textarea id="j-input" class="j-grow" rows="1" autocomplete="off" placeholder="예: 3번 지각 병원 다녀옴  ·  내일 15시 5번 학부모 상담  ·  금요일까지 계획서 올리기 #할일 !높음"></textarea>
             <button class="btn primary" type="submit">적기</button>
           </form>
           <label class="hint gas-only calalso" for="cal-also-j"><input type="checkbox" id="cal-also-j"> 날짜가 있으면 내 구글 캘린더에도 넣기</label>
@@ -2977,11 +2981,11 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<!-- APP_VERSION 2.30 -->
+<!-- APP_VERSION 2.31 -->
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = 'bd32cca7c828e0b597f0314ab7e013cd1d3a5ef8', R = 'alltangerines-lab/yusun1';
+  var SHA = '528f7e712cbc8f66fc1cad5116aba24bd703900e', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
