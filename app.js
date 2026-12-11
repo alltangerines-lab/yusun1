@@ -1772,7 +1772,7 @@ function renderDayBoard(){
   const act = document.activeElement;
   if (!(act && act.closest('#plan'))){
     const plan = d.plan || [];
-    let h = '<thead><tr><th>교시</th><th>과목</th><th>주제</th><th>준비물 · 메모</th></tr></thead><tbody>';
+    let h = '<thead><tr><th>교시</th><th>과목</th><th>주제</th><th>준비물 · 메모 <span class="th-note" title="여기 적은 것이 교실 도구 아침 안내 시간표 옆에 그대로 떠요">☀ 아침 안내에 함께 보여요</span></th></tr></thead><tbody>';
     for (let i = 0; i < 6; i++){
       const p = plan[i] || {};
       const subj = p.s !== undefined && p.s !== null ? p.s : expand(tt[i]);
@@ -4959,6 +4959,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.31';
 const CHANGELOG = [
   ['2.31', '12월 11일', [
+    '수업 계획 "준비물 · 메모" 제목 옆에 "☀ 아침 안내에 함께 보여요" 표시를 달았어요.',
     '평가: 과목 탭을 고르면 옆에 ✎(과목 이름 고치기)와 ×(과목째 지우기)가 나와요. 잘못 적은 과목을 고치거나 지울 수 있어요.',
     '상담 탭: 적는 동안 알아본 학생(번호·이름)과 날짜를 아래에 보여 줘요. 학생을 못 찾으면 빨갛게 알려 줘요. 길게 쓰면 칸이 아래로 늘어나요.',
     '나의 공간 적기 칸: 길게 쓰면 옆으로 밀리지 않고 아래로 늘어나요. 버튼·캘린더 칸도 제자리에 있어요. Enter는 적기, Shift+Enter는 줄 바꿈이에요.',
@@ -5276,7 +5277,7 @@ function renderPlanPage(){
   $('#pp-ev').innerHTML = schoolEvents(k).map(t => `<span class="chip school">학교 행사 · ${esc(t)}</span>`).join('') + planOn(k).map(it => `<span class="chip">평가 · ${esc(it.name)}</span>`).join('');
   if (document.activeElement && document.activeElement.closest('#pp-rows, #pp-memo')) return;
   const plan = d.plan || [], L = lunchAt();
-  let h = `<div class="tablewrap"><table class="pp-t"><thead><tr><th class="n">교시</th><th class="s">과목</th>${PP_F.map(([f, n]) => `<th class="c-${f}">${n}</th>`).join('')}</tr></thead><tbody>`;
+  let h = `<div class="tablewrap"><table class="pp-t"><thead><tr><th class="n">교시</th><th class="s">과목</th>${PP_F.map(([f, n]) => `<th class="c-${f}">${n}${f === 'p' ? ' <span class="th-note" title="여기 적은 것이 교실 도구 아침 안내 시간표 옆에 그대로 떠요">☀ 아침 안내에 함께 보여요</span>' : ''}</th>`).join('')}</tr></thead><tbody>`;
   for (let i = 0; i < 6; i++){
     const p = plan[i] || {};
     const subj = p.s !== undefined && p.s !== null ? p.s : expand(tt[i]);
