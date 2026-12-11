@@ -312,7 +312,7 @@ label.f{display:grid;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500
 .quick .line{display:flex;gap:8px;align-items:center}
 .quick .line input{flex:1;min-width:0;font-size:15px;padding:10px 12px}
 .quick .line{align-items:flex-start}
-.quick .line textarea.j-grow{flex:1;min-width:0;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;resize:none;overflow:hidden;min-height:0;height:auto}
+.line textarea.j-grow{flex:1;min-width:0;font:inherit;font-size:15px;line-height:1.45;padding:10px 12px;resize:none;overflow:hidden;min-height:0;height:auto}
 .mr-input,.mr-input .card-b{min-width:0}
 .preview .chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .preview{display:flex;gap:6px;flex-wrap:wrap;min-height:24px;align-items:center}
@@ -2332,10 +2332,11 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
           <form class="quick" id="cns-form" style="margin-bottom:14px">
             <div class="line">
               <select id="cns-cat" style="width:auto" aria-label="상담 종류"><option value="상담">학생 상담</option><option value="학부모">학부모 연락</option></select>
-              <input type="text" id="cns-input" autocomplete="off" placeholder="예: 5번 교우 관계 상담 · 쉬는 시간에 혼자 있는 일이 잦음">
+              <textarea id="cns-input" class="j-grow" rows="1" autocomplete="off" placeholder="예: 5번 교우 관계 상담 · 쉬는 시간에 혼자 있는 일이 잦음 (번호나 이름을 쓰면 알아봐요)"></textarea>
               <button class="btn primary" type="submit">적기</button>
             </div>
             <div class="row"><button type="button" class="btn small" data-pick="cns">사진</button><span class="hint">날짜를 안 적으면 오늘로 들어가요. 캡처한 사진은 Ctrl+V</span></div>
+            <div class="preview" id="cns-preview"></div>
             <div class="thumbs" id="cns-thumbs"></div>
           </form>
           <div class="row" style="margin-bottom:10px">
@@ -2985,7 +2986,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '528f7e712cbc8f66fc1cad5116aba24bd703900e', R = 'alltangerines-lab/yusun1';
+  var SHA = '31f0c71d11fa1e4bf758d02bc5770ea05e6f2d5c', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
