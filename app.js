@@ -4670,8 +4670,9 @@ setInterval(() => { if ($('#tool-morn').hidden || $('#tools').hidden || document
 async function renderMorning(fetchDay){
   if (MO.view && MO.view < ymd(addDays(today(), -60))) MO.view = null;
   const k = moK(), d = fromYmd(k), isT = k === ymd(today());
-  $('#mo-date').innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일${isT ? '' : `<span class="ahead-tag">${k > ymd(today()) ? '미리 쓰는 중' : '지난 날'}</span>`}`;
-  $('#mo-hello').textContent = HOLIDAYS[k] ? HOLIDAYS[k] : isT ? '' : k > ymd(today()) ? '그날 아침에 이대로 떠요. 오늘 할 일·과목 메모를 미리 넣어 두세요.' : '지난 날 아침 안내예요.';
+  $('#mo-date').innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
+  /* 미리 쓰는 중 · 지난 날 표시는 시계 뒤에 */
+  $('#mo-hello').innerHTML = (isT ? '' : `<span class="ahead-tag">${k > ymd(today()) ? '미리 쓰는 중' : '지난 날'}</span> `) + esc(HOLIDAYS[k] ? HOLIDAYS[k] : isT ? '' : k > ymd(today()) ? '그날 아침에 이대로 떠요. 오늘 할 일·과목 메모를 미리 넣어 두세요.' : '지난 날 아침 안내예요.');
   $('#mo-today').setAttribute('aria-pressed', isT);
   /* 그날 결석한 학생 이름만 (사유·종류는 안 보여요) */
   { let ab = []; try { const ix = attIndex(); ab = rosterForTools().filter(r => { const a = ix[r.no + '|' + k]; return a && a.kind === '결석'; }).map(r => r.name); } catch (e){}
@@ -5043,8 +5044,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.32';
+const APP_VERSION = '2.33';
 const CHANGELOG = [
+  ['2.33', '12월 16일', [
+    '알림장·아침 안내: "미리 쓰는 중" 표시를 날짜·시계 뒤로 옮겼어요. 알림장 쓰는 칸 글씨를 1.5배(42px)로 키웠어요.',
+  ]],
   ['2.32', '12월 15일', [
     '알림장: 화면 전체를 쓰도록 넓혔어요. 알림장 칸이 왼쪽에 넓게, 아래 끝까지 늘어나고 글씨도 28px로 커졌어요.',
     '수업자료 단원 목차: 고쳐진 진도표로 바꿨어요. 교학사(미술·체육·실과)와 5·6학년 과학 비상(강석진)이 새로 들어갔어요.',
@@ -7245,7 +7249,7 @@ async function renderNoteTool(){
   const k = ntTarget(), d = fromYmd(k), w0 = ntWriteDay(), t0 = fromYmd(w0), isT = w0 === ymd(today());
   /* 알림장 날짜는 쓰는 날, 내용은 그 다음 등교일 준비 */
   NT.title = `${t0.getMonth() + 1}월 ${t0.getDate()}일 ${WD[t0.getDay()]}요일 알림장`;
-  $('#nt-for').innerHTML = `${esc(NT.title)}${isT ? '' : `<span class="ahead-tag">${w0 > ymd(today()) ? '미리 쓰는 중' : '지난 알림장'}</span>`} <small style="font-weight:400;color:var(--muted)">· ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) 준비</small>`;
+  $('#nt-for').innerHTML = `${esc(NT.title)} <small style="font-weight:400;color:var(--muted)">· ${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]}) 준비</small>${isT ? '' : `<span class="ahead-tag">${w0 > ymd(today()) ? '미리 쓰는 중' : '지난 알림장'}</span>`}`;
   $('#nt-today').setAttribute('aria-pressed', isT);
   if (!S.uid){ $('#nt-text').value = ''; $('#nt-text').placeholder = '로그인한 상태로 열어야 쓸 수 있어요.'; return; }
   if (!NT.loaded) for (let i = 0; i < 80 && !NT.loaded; i++) await new Promise(r => setTimeout(r, 100));
