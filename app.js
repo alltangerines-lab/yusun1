@@ -5056,6 +5056,8 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.34';
 const CHANGELOG = [
   ['2.34', '12월 17일', [
+    '빨리 열기: 처음 열 때 오늘 앞뒤 기록과 설정만 먼저 받아 화면을 띄우고, 지난 기록·수업자료 등은 곧바로 이어서 받아요. (새 Code.gs로 바꾼 뒤부터)',
+    '새 창으로 연 교실 도구(아침 안내 등) 위쪽에 [교무수첩 열기]가 생겼어요. 누르면 교무수첩 첫 화면이 새 창으로 열려요.',
     '처음 열 때나 교실 도구를 열 때 기록을 받는 동안 위쪽에 "기록을 불러오는 중이에요" 알림이 떠요.',
     '교실 도구를 누를 때마다 새 창이 하나 더 열려요. 이미 띄운 아침 안내 창은 그대로 두고 타이머 등을 따로 띄울 수 있어요.',
   ]],
@@ -6970,9 +6972,15 @@ $('#open-tools').onclick = () => {
 /* 새 창으로 열린 교실 도구: 도구만 꽉 차게, 닫기는 창 닫기 */
 setTimeout(() => { try { if (window.google && google.script && google.script.url) google.script.url.getLocation(l => {
   const t = ((l && l.parameter) || {}).tools; if (!t) return;
-  TOOLS_ONLY.on = true; document.body.classList.add('tools-only'); document.title = '교실 도구 · ' + document.title;
+  TOOLS_ONLY.on = true; document.body.classList.add('tools-only'); $('#tools-home').hidden = false; document.title = '교실 도구 · ' + document.title;
   openToolsHere(['morn', 'note', 'timer', 'pick', 'order', 'dice', 'seat', 'score'].includes(t) ? t : 'morn');
 }); } catch (e){} }, 0);
+/* 새 창 교실 도구(아침 안내 등)에서 교무수첩 첫 화면을 새 창으로 열어요 */
+$('#tools-home').onclick = () => {
+  const w = window.__gasWho || {}, base = (w.appUrl && /\/(exec|dev)$/.test(w.appUrl)) ? w.appUrl : '';
+  if (base && window.open(base + (w.email ? '?authuser=' + encodeURIComponent(w.email) : ''), '_blank')) return;
+  $('#tools').hidden = true; document.body.classList.remove('tools-only'); TOOLS_ONLY.on = false; $('#tools-home').hidden = true;
+};
 $('#tools-close').onclick = async () => { if (TOOLS_ONLY.on){ try { window.top.close(); } catch (e){} try { window.close(); } catch (e){} } $('#tools').hidden = true; try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {} };
 $('#tools-full').onclick = () => { const on = $('#tools').classList.toggle('focus'); $('#tools-full').textContent = on ? '도구 줄 보이기' : '전체 화면'; };
 
