@@ -2336,17 +2336,26 @@ try { const ro = new ResizeObserver(fitSoon); ['.today-hero', '.space-intro', '.
 
 /* ---------- data ---------- */
 const docs = snap => snap.docs.map(d => Object.assign({id:d.id}, d.data()));
+/* 처음 열 때 기록을 받는 동안 위쪽 가운데에 "불러오는 중" 알림 */
+let loadPillT = 0;
+function loadPill(){
+  let el = document.getElementById('load-pill');
+  if (!el){ el = document.createElement('div'); el.id = 'load-pill'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="lp-spin" aria-hidden="true"></span><span>기록을 불러오는 중이에요… 잠시만 기다려 주세요</span>'; el.hidden = true; document.body.appendChild(el); }
+  clearTimeout(loadPillT);
+  if (S.pending.size) loadPillT = setTimeout(() => { el.hidden = !S.pending.size; }, 400);
+  else el.hidden = true;
+}
 function listen(ref, key, onData){
-  S.pending.add(key);
+  S.pending.add(key); loadPill();
   S.reg = S.reg || {}; S.liveSnap = S.liveSnap || {};
   S.reg[key] = onData;
   return ref.onSnapshot(snap => {
-    if (!snap.metadata.fromCache){ S.pending.delete(key); if (!S.pending.size) banner(''); }
+    if (!snap.metadata.fromCache){ S.pending.delete(key); loadPill(); if (!S.pending.size) banner(''); }
     S.liveSnap[key] = snap;
     if (S.arc && ARC_KEYS[key]) return;
     onData(snap);
   }, e => {
-    S.pending.delete(key);
+    S.pending.delete(key); loadPill();
     if (e && e.code === 'revoked') banner('접근 권한이 바뀌어 더 이상 불러올 수 없어요.');
     else banner('일부 기록을 불러오지 못했어요. 페이지를 다시 열어 주세요.');
   });
@@ -5047,6 +5056,7 @@ if (window.__gasNoGrade) gradePickSoon();
 const APP_VERSION = '2.34';
 const CHANGELOG = [
   ['2.34', '12월 17일', [
+    '처음 열 때나 교실 도구를 열 때 기록을 받는 동안 위쪽에 "기록을 불러오는 중이에요" 알림이 떠요.',
     '교실 도구를 누를 때마다 새 창이 하나 더 열려요. 이미 띄운 아침 안내 창은 그대로 두고 타이머 등을 따로 띄울 수 있어요.',
   ]],
   ['2.33', '12월 16일', [
