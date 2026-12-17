@@ -5044,8 +5044,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.33';
+const APP_VERSION = '2.34';
 const CHANGELOG = [
+  ['2.34', '12월 17일', [
+    '교실 도구를 누를 때마다 새 창이 하나 더 열려요. 이미 띄운 아침 안내 창은 그대로 두고 타이머 등을 따로 띄울 수 있어요.',
+  ]],
   ['2.33', '12월 16일', [
     '알림장 쓰는 칸 글씨를 굵게 했어요. 안전 문구를 분류마다 10개씩 더 넣었어요(모두 90개).',
     '알림장·아침 안내: "미리 쓰는 중" 표시를 날짜·시계 뒤로 옮겼어요. 알림장 쓰는 칸 글씨를 1.5배(42px)로 키웠어요.',
@@ -6949,7 +6952,7 @@ $('#open-tools').onclick = () => {
   const w = window.__gasWho || {}, base = (w.appUrl && /\/(exec|dev)$/.test(w.appUrl)) ? w.appUrl : '';
   if (window.gasRun && base && !TOOLS_ONLY.on){
     /* 구글 계정이 여러 개 로그인돼 있어도 지금 계정으로 열리게 authuser를 붙여요 */
-    const win = window.open(base + '?tools=' + encodeURIComponent(T.tool || 'morn') + (w.email ? '&authuser=' + encodeURIComponent(w.email) : ''), 'gyomu-tools');
+    const win = window.open(base + '?tools=' + encodeURIComponent(T.tool || 'morn') + (w.email ? '&authuser=' + encodeURIComponent(w.email) : ''), '_blank'); /* 누를 때마다 새 창 (아침 안내 창은 그대로 두고 타이머 등을 하나 더) */
     if (win){ try { win.focus(); } catch (e){} return; }
   }
   openToolsHere();
