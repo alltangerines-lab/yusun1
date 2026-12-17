@@ -51,6 +51,17 @@
   const subs = new Set();
   let ready = false, pulling = false, pullAgain = false, timer = null, whoP = null, readyResolve;
   const readyP = new Promise(r => { readyResolve = r; });
+  /* 빨리 열기: 처음엔 오늘 앞뒤 기록과 설정만 먼저 받아 화면을 띄우고, 나머지(지난 기록·수업자료 등)는 곧바로 이어 받아요 */
+  let partial = false, quickTried = false, fullResolve;
+  const fullP = new Promise(r => { fullResolve = r; });
+  const ymdL = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const QK = (() => { const t = new Date(); const lo = new Date(t); lo.setDate(t.getDate() - 7); const hi = new Date(t); hi.setDate(t.getDate() + 14);
+    return {lo:ymdL(lo), hi:ymdL(hi), defer:['journal', 'archive', 'links', 'lessons', 'ops', 'opsfiles', 'phrases', 'budget', 'budgetwish', 'stunotes', 'img']}; })();
+  const lastSeg = c => c.split('/').pop();
+  const isDeferred = path => { const segs = path.split('/'); if (segs.length > 1 && QK.defer.indexOf(segs[segs.length - 2]) >= 0) return true;
+    const m = path.match(/(\d{4})-?(\d{2})-?(\d{2})(?!\d)/); if (m){ const k = m[1] + '-' + m[2] + '-' + m[3]; return k < QK.lo || k > QK.hi; } return false; };
+  const isDeferredCol = col => QK.defer.indexOf(lastSeg(col)) >= 0 || lastSeg(col) === 'daily' || /^data\/users\/[^/]+$/.test(col);
+  const held = s => partial && (s.kind === 'doc' ? isDeferred(s.path) : isDeferredCol(s.path));
   let blocked = false;
   /* 초대 링크(…/exec?g=코드)로 열면 그 학년 공간에 먼저 들어가요 */
   let joinP = new Promise(res => {
@@ -74,7 +85,7 @@
   let lv = 0;
   function notify(){
     if (!ready) return;
-    subs.forEach(s => { const sig = sigOf(s); if (sig !== s.last){ s.last = sig; try { s.next(s.kind === 'doc' ? snapDoc(s.path) : colSnap(s.path)); } catch (e){ console.error(e); } } });
+    subs.forEach(s => { if (held(s)) return; const sig = sigOf(s); if (sig !== s.last){ s.last = sig; try { s.next(s.kind === 'doc' ? snapDoc(s.path) : colSnap(s.path)); } catch (e){ console.error(e); } } });
   }
   async function pull(){
     if (blocked) return;
@@ -82,7 +93,10 @@
     pulling = true;
     try {
       await who();
-      const r = await run('pull', since);
+      const quick = !ready && !quickTried && !since.s && !since.p;
+      if (quick) quickTried = true;
+      const r = quick ? await run('pull', since, QK) : await run('pull', since);
+      const isQuick = !!(quick && r && r.quick);
       let problem = '';
       ['s', 'p'].forEach(k => {
         const x = r && r[k]; if (!x) return;
@@ -95,10 +109,14 @@
           if (cur && cur.u === row.u && !(row.j && cur.data === undefined)) return;
           cache.set(row.p, {u:row.u, d:row.d, big:!!row.big, data:row.j ? JSON.parse(row.j) : undefined});
         });
-        since[k] = Math.max(since[k], x.rev || 0);
+        if (!isQuick) since[k] = Math.max(since[k], x.rev || 0);
       });
       if (problem) banner(problem);
-      ready = true; readyResolve(); notify();
+      if (isQuick){ partial = true; ready = true; readyResolve(); notify(); pullAgain = true; return; }
+      const wasPartial = partial; partial = false;
+      ready = true; readyResolve(); fullResolve();
+      if (wasPartial) subs.forEach(s => { s.last = null; });
+      notify();
     } catch (e){
       if (/deploy/.test(msg(e))){ blocked = true; banner(msg(e).replace(/^.*deploy:\s*/, '')); return; }
       if (!ready) banner('기록을 불러오지 못했어요. ' + msg(e));
@@ -133,7 +151,7 @@
   function subscribe(kind, path, next, error){
     const s = {kind, path, next, error, last:null};
     subs.add(s);
-    if (ready) setTimeout(() => { if (subs.has(s)){ s.last = sigOf(s); next(kind === 'doc' ? snapDoc(path) : colSnap(path)); } }, 0);
+    if (ready) setTimeout(() => { if (subs.has(s) && !held(s)){ s.last = sigOf(s); next(kind === 'doc' ? snapDoc(path) : colSnap(path)); } }, 0);
     else schedule(0);
     return () => subs.delete(s);
   }
@@ -141,6 +159,7 @@
     return {
       id:path.split('/').pop(), path,
       get: async () => {
+        if (partial && isDeferred(path)) await fullP;
         const e = cache.get(path);
         if (!e || (e.big && e.data === undefined && !e.d)){
           try { const r = await run('getDoc', path); if (r) cache.set(path, {u:r.u, d:r.d, big:!!r.big, data:r.j ? JSON.parse(r.j) : undefined}); }
@@ -162,14 +181,14 @@
       doc: id => docRef(path + '/' + (id || genId())),
       add: async data => { const r = docRef(path + '/' + genId()); await r.set(data); return r; },
       where: () => q, orderBy: () => q, limit: () => q,
-      get: async () => { if (!ready){ schedule(0); await readyP; } return colSnap(path); },
+      get: async () => { if (!ready){ schedule(0); await readyP; } if (partial && isDeferredCol(path)) await fullP; return colSnap(path); },
       onSnapshot: (next, error) => subscribe('col', path, next, error)
     };
     return q;
   }
   const DB = {doc:docRef, collection:colRef,
     /* 새 학년도 보관용: 큰 기록(사진 등)까지 빠짐없이 경로를 알려 줘요 */
-    listPaths: async col => { if (!ready){ schedule(0); await readyP; } const out = []; cache.forEach((e, p) => { if (parentOf(p) === col && e && !e.d && (e.data !== undefined || e.big)) out.push(p); }); return out.sort(); },
+    listPaths: async col => { if (!ready){ schedule(0); await readyP; } if (partial) await fullP; const out = []; cache.forEach((e, p) => { if (parentOf(p) === col && e && !e.d && (e.data !== undefined || e.big)) out.push(p); }); return out.sort(); },
     bulkDelete: async paths => {
       const r = await run('bulkDelete', paths);
       paths.forEach(p => { const prev = cache.get(p); cache.set(p, {u:Math.max((r && r.u) || Date.now(), prev ? prev.u + 1 : 0), d:1}); });
@@ -2897,6 +2916,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
     </div>
     <span class="grow"></span>
     <button type="button" class="btn small" id="tools-full">전체 화면</button>
+    <button type="button" class="btn small primary tools-home" id="tools-home" hidden>교무수첩 열기</button>
     <button type="button" class="btn small" id="tools-close">닫기</button>
   </div>
   <div class="tool morn" id="tool-morn" hidden>
@@ -3018,7 +3038,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '9498e171067e90e3b86b41f2b1cf8004b381e018', R = 'alltangerines-lab/yusun1';
+  var SHA = '5535c2b98621f9458bb310528cce18d0c996bba3', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
