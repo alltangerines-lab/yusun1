@@ -3173,7 +3173,7 @@ $('#tt-overview').addEventListener('click', e => {
   const [mon, i, p] = td.dataset.ttc.split('|'), w = weekAt(mon); if (!w) return;
   const d = w.days[+i] = w.days[+i] || {s:[]}, cur = (d.s || [])[+p] || '';
   const inp = document.createElement('input'); inp.type = 'text'; inp.value = cur; inp.className = 'tto-in'; inp.maxLength = 12; inp.setAttribute('aria-label', `${WD[+i + 1]}요일 ${+p + 1}교시 과목`);
-  td.textContent = ''; td.appendChild(inp); inp.focus(); inp.select();
+  td.innerHTML = `<span class="tto-ghost">${esc(cur) || '　'}</span>`; td.classList.add('tto-ed'); td.appendChild(inp); /* 칸 너비는 그대로, 입력칸은 칸 위에 겹쳐요 */ inp.focus(); inp.select();
   let done = false;
   const fin = ok => { if (done) return; done = true; const v = inp.value.trim();
     if (ok && v !== cur){ d.s = d.s || []; while (d.s.length < 6) d.s.push(''); d.s[+p] = v; saveTtplan(); if (mon === S.ttMon) renderTTWeek(); toast(`${fmtMD(ymd(addDays(fromYmd(mon), +i)))} ${+p + 1}교시를 ${v ? expand(v) : '빈칸'}(으)로 바꿨어요.`); }
@@ -5053,8 +5053,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.34';
+const APP_VERSION = '2.35';
 const CHANGELOG = [
+  ['2.35', '12월 18일', [
+    '시간표: 학기 전체 시간표에서 칸을 고칠 때 칸 너비가 바뀌지 않고 그 칸 위에서만 글자를 고쳐요.',
+  ]],
   ['2.34', '12월 17일', [
     '빨리 열기: 처음 열 때 오늘 앞뒤 기록과 설정만 먼저 받아 화면을 띄우고, 지난 기록·수업자료 등은 곧바로 이어서 받아요. (새 Code.gs로 바꾼 뒤부터)',
     '새 창으로 연 교실 도구(아침 안내 등) 위쪽에 [교무수첩 열기]가 생겼어요. 누르면 교무수첩 첫 화면이 새 창으로 열려요.',
