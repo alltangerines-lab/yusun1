@@ -2820,8 +2820,9 @@ $('#big-close').onclick = async () => { $('#big').hidden = true; try { if (docum
 
 $('#n-form').addEventListener('submit', async ev => {
   ev.preventDefault();
-  const title = $('#n-title').value.trim(), body = $('#n-body').value.trim();
-  if (!title){ toast('제목을 적어 주세요.'); return; }
+  const body = $('#n-body').value.trim();
+  const title = $('#n-title').value.trim() || (body.split('\n').map(x => x.trim()).find(Boolean) || '').slice(0, 30) || (S.stage.notice.length ? '사진 공지' : '');
+  if (!title){ toast('제목이나 내용을 적어 주세요.'); return; }
   const poll = mkPoll($('#n-poll').value, $('#n-multi').checked);
   if ($('#n-poll').value.trim() && !poll){ toast('투표는 고를 것을 두 줄 이상 적어 주세요.'); return; }
   const kind = $('#n-kind').value === 'auto' ? guessNk(title + ' ' + body) : $('#n-kind').value;
@@ -5059,7 +5060,7 @@ const CHANGELOG = [
     '전담 수업일지(한 주 보기): 반 옆 ⇄를 누르고 다른 칸을 누르면 이번 주만 그 시간으로 옮겨요(수업이 있으면 서로 바꿔요). [되돌리기]로 바로 되돌려요.',
     '전담 보강: 쉬는 날·바뀐 시간표로 빠진 수업을 반별로 세어 "보강할 수업 ○시간"과 빠진 날을 보여 줘요. 빈칸의 +를 누르면 가장 많이 모자란 반부터 골라 바로 넣어요.',
     '전담 진도표: 학년자료의 교과서 진도표(전 학년·전 출판사)를 과목·출판사·학기만 골라 바로 넣어요. 차시·학습 주제·쪽수까지 들어가요.',
-    '자료: 제목을 비워도 내용 첫 줄로 제목을 붙여 저장해요. 쓰는 중에 [+ 자료 올리기]를 다시 눌러도 쓰던 글이 지워지지 않아요.',
+    '자료·공지: 제목을 비워도 내용 첫 줄로 제목을 붙여 저장해요. 쓰는 중에 [+ 자료 올리기]를 다시 눌러도 쓰던 글이 지워지지 않아요.',
   ]],
   ['2.35', '12월 18일', [
     '시간표: 학기 전체 시간표에서 칸을 고칠 때 칸 너비가 바뀌지 않고 그 칸 위에서만 글자를 고쳐요.',
