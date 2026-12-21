@@ -5061,6 +5061,7 @@ const CHANGELOG = [
     '전담 보강: 쉬는 날·바뀐 시간표로 빠진 수업을 반별로 세어 "보강할 수업 ○시간"과 빠진 날을 보여 줘요. 빈칸의 +를 누르면 가장 많이 모자란 반부터 골라 바로 넣어요.',
     '전담 진도표: 학년자료의 교과서 진도표(전 학년·전 출판사)를 과목·출판사·학기만 골라 바로 넣어요. 차시·학습 주제·쪽수까지 들어가요.',
     '자료·공지: 제목을 비워도 내용 첫 줄로 제목을 붙여 저장해요. 쓰는 중에 [+ 자료 올리기]를 다시 눌러도 쓰던 글이 지워지지 않아요.',
+    '학급일지 [한 주]를 눌러도 세 칸 배치(왼쪽 적기·기록, 가운데, 오른쪽 학생)가 그대로이고 가운데에 한 주 표가 떠요.',
   ]],
   ['2.35', '12월 18일', [
     '시간표: 학기 전체 시간표에서 칸을 고칠 때 칸 너비가 바뀌지 않고 그 칸 위에서만 글자를 고쳐요.',
@@ -7187,7 +7188,7 @@ $('#sheetbar').addEventListener('dblclick', e => { const a = e.target.closest('a
 function placeStuCol(){
   const col = $('#stu-col'), dock = $('#stu-dock'), row = $('#me-row2'), board = $('#j-dayview');
   if (!col || !dock) return;
-  const want = S.space === 'me' && S.meTab === 'day' && WK.mode !== 'week' && window.innerWidth > 740;
+  const want = S.space === 'me' && S.meTab === 'day' && window.innerWidth > 740;
   const main = $('#me-main');
   if (!placeStuCol.home) placeStuCol.home = {p:main.parentElement, n:main.nextSibling};
   if (want && col.parentElement !== dock){ dock.appendChild(col); row.appendChild(main); }
