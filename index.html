@@ -1823,6 +1823,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 .jdef-t th,.jdef-t td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:center}
 .jdef-t td:last-child{text-align:left}
 .jdef-t .bad{color:var(--danger,#c0392b);font-weight:700}.jdef-t .over{color:#b45309;font-weight:700}.jdef-t .good{color:#15803d}
+.jdo-sec{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.jdo-pick{margin-top:6px;gap:6px;flex-wrap:wrap}.jdo-pick select{width:auto;flex:0 1 auto;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:100%}
 </style>
 
 <header class="top">
@@ -2309,8 +2310,8 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
             <span class="grow"></span>
             <div class="seg" role="group" aria-label="보기" id="jp-view"><button type="button" data-v="les" aria-pressed="true">차시별</button><button type="button" data-v="cal" aria-pressed="false">월별</button></div>
           </div>
-          <div id="jp-les"><details class="jt-sec" id="jl-add"><summary><b>단원·차시 목록 넣기</b> <span class="hint">넣어 두면 이 표와 수업일지에 다음 차시가 떠요 (안 넣어도 돼요)</span></summary>
-            <p class="hint" style="margin:8px 0 6px">한 줄에 하나씩 적어요. <b>단원 이름 뒤에 차시 수</b>(예: "1. My Name Is Eric 4")를 쓰면 1/4 ~ 4/4 차시가 생겨요. 표에서 복사한 <b>단원 · 차시 · 학습 문제 · 쪽수</b> 칸도 그대로 들어가요.</p>
+          <div id="jp-les"><details class="jt-sec" id="jl-add"><summary><b>단원·차시 목록 넣기</b> <span class="hint">교과서 진도표를 고르거나 직접 붙여 넣어요. 넣어 두면 이 표와 수업일지에 다음 차시가 떠요</span></summary>
+            <div class="jdo-sec"><b>교과서 진도표에서 고르기</b><div class="row jdo-pick" id="jdo-pick"></div></div><p class="hint" style="margin:10px 0 6px"><b>직접 넣기</b> · 한 줄에 하나씩 적어요. <b>단원 이름 뒤에 차시 수</b>(예: "1. My Name Is Eric 4")를 쓰면 1/4 ~ 4/4 차시가 생겨요. 표에서 복사한 <b>단원 · 차시 · 학습 문제 · 쪽수</b> 칸도 그대로 들어가요.</p>
             <textarea id="jl-paste" rows="5" placeholder="1. My Name Is Eric 4&#10;2. Let's Play Soccer 4&#10;Special 1 2"></textarea>
             <div class="row" style="margin-top:6px"><span class="hint grow" id="jl-paste-info"></span><button type="button" class="btn small" id="jl-clear">이 학년 목록 다 지우기</button><button type="button" class="btn primary" id="jl-paste-go">이 학년에 넣기</button></div>
           </details><p class="hint" style="margin:0 0 6px">칸에는 그 반이 그 차시를 한 날짜가 보여요. 테두리 칸이 반마다 다음에 할 차시예요. 칸을 누르면 오늘 날짜로 했다/안 했다를 바꿔요.</p><div class="jt-wrap" id="jp-table" style="max-height:72vh"></div></div>
@@ -3059,7 +3060,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '279b1c9f8b5ff4361504a046043be4a565490b5f', R = 'alltangerines-lab/yusun1';
+  var SHA = 'd8b696782db0d010aebaedc1d612dbe356c24dc0', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
