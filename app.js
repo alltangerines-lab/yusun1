@@ -5053,8 +5053,12 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.35';
+const APP_VERSION = '2.36';
 const CHANGELOG = [
+  ['2.36', '12월 21일', [
+    '전담 수업일지(한 주 보기): 반 옆 ⇄를 누르고 다른 칸을 누르면 이번 주만 그 시간으로 옮겨요(수업이 있으면 서로 바꿔요). [되돌리기]로 바로 되돌려요.',
+    '전담 보강: 쉬는 날·바뀐 시간표로 빠진 수업을 반별로 세어 "보강할 수업 ○시간"과 빠진 날을 보여 줘요. 빈칸의 +를 누르면 가장 많이 모자란 반부터 골라 바로 넣어요.',
+  ]],
   ['2.35', '12월 18일', [
     '시간표: 학기 전체 시간표에서 칸을 고칠 때 칸 너비가 바뀌지 않고 그 칸 위에서만 글자를 고쳐요.',
   ]],
@@ -5729,6 +5733,43 @@ function jdCount(){
   const cls = [...all].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko', {numeric:true}));
   return {per, cls};
 }
+/* 한 칸 바꾸기 (이번 주만): 기본 시간표와 같아지면 그 주 바꿈을 지워요 */
+function jdSetCell(mon, w, p, v){
+  const o = Object.assign({}, S.jd.weeks[mon] || {});
+  const c = o.c ? JSON.parse(JSON.stringify(o.c)) : JSON.parse(JSON.stringify(S.jd.base));
+  c[w] = c[w] || []; c[w][p] = jdCls(v);
+  const same = [1, 2, 3, 4, 5].every(x => Array.from({length:6}, (_, i) => jdCls((c[x] || [])[i])).every((y, i) => y === jdCls(S.jd.base[x][i])));
+  if (same) delete o.c; else o.c = c;
+  S.jd.weeks[mon] = o;
+}
+/* 반별 보강: 목표(없으면 평소 시간표대로라면 했을 시수) - 지금 시간표대로 할 시수, 빠진 날 */
+function jdDeficit(){
+  const {cls} = jdCount(), out = [];
+  cls.forEach(c => {
+    let planned = 0, normal = 0; const lost = [];
+    jdWeeks().forEach(mon => { for (let w = 1; w <= 5; w++){ const k = ymd(addDays(fromYmd(mon), w - 1)); if (!jdInTerm(k)) continue; const off = jdOff(k) && jdOff(k) !== '주말';
+      for (let p = 0; p < 6; p++){ const b = jdCls(S.jd.base[w][p]) === c, now = !off && jdCell(mon, w, p) === c;
+        if (b) normal++; if (now) planned++; if (b && !now && !lost.includes(k)) lost.push(k); } } });
+    const t = S.jd.targets[c], goal = t === '' || t == null ? normal : +t;
+    out.push({c, planned, goal, def:goal - planned, lost});
+  });
+  return out;
+}
+const JMV = {from:null, undo:null, fill:null};
+function jdUndoSet(msg){ const prev = JSON.parse(JSON.stringify(S.jd.weeks)); JMV.undo = {msg, prev}; }
+function renderJdTools(){
+  const el = $('#jd-tools'); if (!el) return;
+  const D = jdDeficit().filter(x => x.def > 0 || x.lost.length), need = D.reduce((a, x) => a + Math.max(0, x.def), 0);
+  let h = '';
+  if (JMV.from){ const [dk, p] = JMV.from; h += `<div class="jmv-bar">${esc(jdLabel(JMV.fromC))} · ${mdShort(dk)} ${+p + 1}교시를 옮길 자리를 누르세요. 수업이 있는 칸을 누르면 서로 바꿔요. <button type="button" class="btn small" data-jmv-cancel>그만두기</button></div>`; }
+  else if (JMV.undo) h += `<div class="jmv-bar ok">${esc(JMV.undo.msg)} <button type="button" class="btn small" data-jmv-undo>되돌리기</button></div>`;
+  if (JMV.fill){ const [dk, p] = JMV.fill, cand = jdDeficit().filter(x => x.def > 0).sort((a, b) => b.def - a.def);
+    h += `<div class="jfill"><div class="row"><b>${fmtMD(dk)} ${+p + 1}교시에 넣을 반</b><span class="hint grow">가장 많이 모자란 반부터 보여요</span><button type="button" class="x" data-jfill-x aria-label="닫기">×</button></div>
+      ${cand.length ? cand.map(x => `<div class="jfill-it"><span class="chip">${esc(jdLabel(x.c))}</span><b>${x.def}시간 모자람</b><span class="hint">빠진 날 ${x.lost.slice(0, 6).map(mdShort).join(', ')}${x.lost.length > 6 ? ' …' : ''}</span><span class="grow"></span><button type="button" class="btn small primary" data-jfill-put="${esc(x.c)}">넣기</button></div>`).join('') : '<p class="hint" style="margin:4px 0">모자란 반이 없어요.</p>'}
+      <form class="row" data-jfill-form style="margin-top:6px"><input type="text" placeholder="다른 반 (예: 5-2)" style="width:9em" aria-label="넣을 반"><button type="submit" class="btn small">넣기</button></form></div>`; }
+  h += `<details class="jdef"${JMV.defOpen ? ' open' : ''}><summary>보강할 수업 <b>${need}</b>시간${D.length ? '' : ' · 모두 맞아요'}</summary>${D.length ? `<table class="jdef-t"><thead><tr><th>반</th><th>지금 시간표대로</th><th>목표</th><th>보강</th><th>빠진 날</th></tr></thead><tbody>${D.map(x => `<tr><td>${esc(jdLabel(x.c))}</td><td>${x.planned}</td><td>${x.goal}</td><td class="${x.def > 0 ? 'bad' : x.def < 0 ? 'over' : 'good'}">${x.def > 0 ? x.def + '시간 모자람' : x.def < 0 ? -x.def + '시간 많음' : '맞음'}</td><td class="hint">${x.lost.map(mdShort).join(', ')}</td></tr>`).join('')}</tbody></table><p class="hint" style="margin:6px 0 0">목표 시수는 시간표·시수 탭에서 정해요. 안 정하면 평소 시간표대로라면 했을 시수로 견줘요. 빈칸의 +를 누르면 모자란 반을 바로 넣어요.</p>` : ''}</details>`;
+  el.innerHTML = h;
+}
 function renderJTT(){
   if (!$('#p-jtt') || S.meTab !== 'jtt') return;
   const ae = document.activeElement;
@@ -5926,14 +5967,15 @@ async function renderJDayWeek(){
     if (Ls.includes(p)) h += Ls.every(x => x === p) ? `<tr class="lunch"><td colspan="6">점심</td></tr>` : `<tr class="lunch"><td class="nl"></td>${Ls.map(x => `<td class="${x === p ? '' : 'nl'}">${x === p ? '점심' : ''}</td>`).join('')}</tr>`;
     h += `<tr><td class="n">${p + 1}</td>${days.map((dk, di) => {
       if (jdOff(dk)) return '<td class="off"></td>';
-      const c = cl[di][p]; if (!c) return '<td class="empty"></td>';
+      const c = cl[di][p], mv = JMV.from && JMV.from[0] === dk && JMV.from[1] === p;
+      if (!c) return `<td class="empty ${JMV.from ? 'jmv-tgt' : ''}" data-jcell="${dk}|${p}">${JMV.from ? '<span class="jmv-here">여기로</span>' : `<button type="button" class="jfill-b" data-jfill="${dk}|${p}" title="빈 시간: 모자란 반 넣기" aria-label="${mdShort(dk)} ${p + 1}교시에 반 넣기">+</button>`}</td>`;
       const L = ((jdDayDoc(dk).jd) || {})[p + 1] || {}, nx = jlNext(c), ph = (L.done || !nx) ? '차시' : jlTitle(nx);
-      return `<td class="${L.done ? 'done' : ''}"><div class="pw-s">${esc(jdLabel(c))}${L.done ? ' <span class="ok">✓</span>' : ''}</div><textarea rows="1" data-k="${dk}" data-jdf="t" data-jdp="${p + 1}" data-jdc="${esc(c)}" placeholder="${esc(ph)}" aria-label="${mdShort(dk)} ${p + 1}교시 ${esc(jdLabel(c))} 차시">${esc(L.t || '')}</textarea></td>`;
+      return `<td class="${L.done ? 'done' : ''} ${mv ? 'jmv-src' : JMV.from ? 'jmv-tgt' : ''}" data-jcell="${dk}|${p}"><div class="pw-s">${esc(jdLabel(c))}${L.done ? ' <span class="ok">✓</span>' : ''}<button type="button" class="jmv-b" data-jmv="${dk}|${p}" title="이번 주만 다른 시간으로 옮기기" aria-label="${esc(jdLabel(c))} 옮기기">⇄</button></div><textarea rows="1" data-k="${dk}" data-jdf="t" data-jdp="${p + 1}" data-jdc="${esc(c)}" placeholder="${esc(ph)}" aria-label="${mdShort(dk)} ${p + 1}교시 ${esc(jdLabel(c))} 차시">${esc(L.t || '')}</textarea></td>`;
     }).join('')}</tr>`;
   }
   h += `<tr class="jd-memo-row"><td class="n">메모</td>${days.map(dk => `<td><textarea rows="2" data-jdm="${dk}" placeholder="${mdShort(dk)} 메모" aria-label="${mdShort(dk)} 메모">${esc(jdDayDoc(dk).memo || '')}</textarea></td>`).join('')}</tr>`;
-  $('#jd-week').innerHTML = h + '</tbody></table></div>';
-  $$('#jd-week textarea').forEach(growTa);
+  $('#jd-week').innerHTML = h + '</tbody></table></div><div id="jd-tools"></div>';
+  $$('#jd-week textarea').forEach(growTa); renderJdTools();
 }
 $('#jd-week').addEventListener('input', e => { if (e.target.matches('textarea')) growTa(e.target); });
 /* 요일마다 메모 (그날 기록에 저장) */
@@ -5943,6 +5985,30 @@ function jdMemoChange(e){
   const tm = '저장했어요 ' + new Date().toTimeString().slice(0, 5); $('#jd-save').textContent = tm; $('#jl-save').textContent = tm;
 }
 $('#jd-week').addEventListener('change', e => { if (e.target.closest('[data-jdm]')) jdMemoChange(e); else jdLogChange(e); });
+/* 옮기기 · 보강 넣기 */
+$('#jd-week').addEventListener('click', e => {
+  if (!S.uid) return;
+  const rr = () => { renderJDayWeek(); renderJTTSum && $('#jt-sum') && renderJTTSum(); };
+  const mvB = e.target.closest('[data-jmv]');
+  if (mvB){ e.stopPropagation(); const [dk, p] = mvB.dataset.jmv.split('|'); JMV.from = [dk, +p]; JMV.fromC = jdDayClasses(dk)[+p]; JMV.fill = null; rr(); return; }
+  if (e.target.closest('[data-jmv-cancel]')){ JMV.from = null; rr(); return; }
+  if (e.target.closest('[data-jmv-undo]')){ if (JMV.undo){ S.jd.weeks = JMV.undo.prev; JMV.undo = null; jdSave(); toast('되돌렸어요.'); rr(); } return; }
+  if (JMV.from){ const td = e.target.closest('td[data-jcell]'); if (!td || e.target.closest('textarea')) return;
+    const [dk, p] = td.dataset.jcell.split('|'), [sk, sp] = JMV.from; if (dk === sk && +p === sp){ JMV.from = null; rr(); return; }
+    const sv = jdDayClasses(sk)[sp], tv = jdDayClasses(dk)[+p];
+    jdUndoSet(`${jdLabel(sv)}을(를) ${mdShort(dk)} ${+p + 1}교시로 ${tv ? `옮기고 ${jdLabel(tv)}와(과) 바꿨어요.` : '옮겼어요.'}`);
+    jdSetCell(mondayOf(dk), fromYmd(dk).getDay(), +p, sv); jdSetCell(mondayOf(sk), fromYmd(sk).getDay(), sp, tv || '');
+    JMV.from = null; jdSave(); rr(); return; }
+  const fb = e.target.closest('[data-jfill]'); if (fb){ const [dk, p] = fb.dataset.jfill.split('|'); JMV.fill = [dk, +p]; renderJdTools(); return; }
+  if (e.target.closest('[data-jfill-x]')){ JMV.fill = null; renderJdTools(); return; }
+  const put = e.target.closest('[data-jfill-put]'); if (put && JMV.fill){ const [dk, p] = JMV.fill, c = put.dataset.jfillPut;
+    jdUndoSet(`${mdShort(dk)} ${p + 1}교시에 ${jdLabel(c)} 보강을 넣었어요.`); jdSetCell(mondayOf(dk), fromYmd(dk).getDay(), p, c); JMV.fill = null; jdSave(); rr(); return; }
+  if (e.target.closest('.jdef summary')) setTimeout(() => { const d = $('#jd-tools .jdef'); JMV.defOpen = !!(d && d.open); }, 0);
+});
+$('#jd-week').addEventListener('submit', e => { const f = e.target.closest('[data-jfill-form]'); if (!f || !JMV.fill || !S.uid) return; e.preventDefault();
+  const v = jdCls(f.querySelector('input').value.replace(/^(\d)\s*[-.]\s*(\d)$/, '$1$2')); if (!v) return; const [dk, p] = JMV.fill;
+  jdUndoSet(`${mdShort(dk)} ${p + 1}교시에 ${jdLabel(v)}을(를) 넣었어요.`); jdSetCell(mondayOf(dk), fromYmd(dk).getDay(), p, v); JMV.fill = null; jdSave(); renderJDayWeek(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (JMV.from || JMV.fill)){ JMV.from = null; JMV.fill = null; if (S.meTab === 'jday') renderJDayWeek(); } });
 $('#jd-week').addEventListener('click', e => { const b = e.target.closest('[data-jd-day]'); if (!b) return; const dk = b.dataset.jdDay; const t = $(`#jd-week [data-jdm="${dk}"]`); if (t) t.focus(); });
 
 function renderJDay(){
