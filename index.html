@@ -1824,6 +1824,17 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 .jdef-t td:last-child{text-align:left}
 .jdef-t .bad{color:var(--danger,#c0392b);font-weight:700}.jdef-t .over{color:#b45309;font-weight:700}.jdef-t .good{color:#15803d}
 .jdo-sec{margin:10px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.jdo-pick{margin-top:6px;gap:6px;flex-wrap:wrap}.jdo-pick select{width:auto;flex:0 1 auto;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:100%}
+@media (min-width:1400px){
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade > .g-side{grid-row:2 / -1 !important;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade > #g-lcol{grid-column:1 !important}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade > #g-rcol{grid-column:3 !important}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .g-side > *{flex:0 0 auto;min-height:0}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .g-side > #me-grade{display:block;flex:1 1 0;overflow:auto;margin:0 !important}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .g-side > #me-grade .mg-cols{grid-template-columns:1fr !important}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade .g-side > #me-grade .golink{display:none}
+  html body[data-space="grade"][data-page="main"] #v-grade#v-grade #g-rcol > .pg-notices{flex:1 1 0;overflow:auto}
+}
+.mg-ev li.hint{display:block}
 </style>
 
 <header class="top">
@@ -3056,11 +3067,11 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<!-- APP_VERSION 2.36 -->
+<!-- APP_VERSION 2.37 -->
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '5c19280de161de9d3ff33d0a827d70075283e808', R = 'alltangerines-lab/yusun1';
+  var SHA = '2712bfa2d56bfddc77a8b11c882f0462c89f88bf', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
