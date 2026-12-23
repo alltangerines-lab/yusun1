@@ -714,7 +714,7 @@ function applyRoute(r){
   if (!redirected){ try { localStorage.setItem('gyomu.lastRoute', r); } catch (e){} }
   document.body.dataset.space = space;
   document.body.dataset.page = space === 'me' ? 'me' : page;
-  try { placeGmemo(); } catch (e){}
+  try { placeGmemo(); mgHost(); } catch (e){}
   $('#v-grade').hidden = space !== 'grade'; $('#v-me').hidden = space !== 'me';
   $('#sw-grade').setAttribute('aria-pressed', space === 'grade'); $('#sw-me').setAttribute('aria-pressed', space === 'me');
   $$('#v-grade .pg').forEach(el => { el.hidden = !el.classList.contains('pg-' + page); });
@@ -1642,6 +1642,7 @@ function renderWeekTasks(){
 }
 /* 큰 모니터 학년 첫 화면: 학년 참고사항을 입력 칸 아래로 옮겨요 */
 function placeGmemo(){
+  if (gColsWant()){ gCols(); return; }
   const card = document.querySelector('.gmemo-card'), add = document.querySelector('#v-grade .addcard'); if (!card || !add) return;
   if (!placeGmemo.home) placeGmemo.home = {parent:card.parentElement, next:card.nextElementSibling};
   const wide = WIDE_MQ.matches && document.body.dataset.page === 'main';
@@ -1662,12 +1663,31 @@ function renderMeGrade(){
 }
 /* '우리 학년'(다가오는 일정 · 끝낼 일) 칸을 학년 공간 첫 화면에도 옮겨 보여요 */
 let mgSlot = null;
+/* 넓은 화면 학년 공간: 왼쪽·오른쪽 칸을 따로 쌓아서 한쪽이 길어져도 다른 쪽이 안 밀려요 */
+const GCOL = {slots:new Map()};
+function gColsWant(){ return S.space === 'grade' && S.page === 'main' && window.matchMedia('(min-width:1400px)').matches; }
+function gColsRestore(){
+  GCOL.slots.forEach((slot, el) => { if (slot.parentNode) slot.parentNode.insertBefore(el, slot.nextSibling); });
+  ['g-lcol', 'g-rcol'].forEach(id => { const w = document.getElementById(id); if (w) w.remove(); });
+}
+function gCols(){
+  const vg = $('#v-grade'); if (!vg) return;
+  if (!gColsWant()){ if (document.getElementById('g-lcol')) gColsRestore(); return; }
+  const mk = id => { let w = document.getElementById(id); if (!w){ w = document.createElement('div'); w.id = id; w.className = 'g-side'; vg.appendChild(w); } return w; };
+  const put = (w, el) => { if (!el || el.parentNode === w) return; if (!GCOL.slots.has(el)){ const c = document.createComment('gcol'); el.parentNode.insertBefore(c, el); GCOL.slots.set(el, c); } else { const c = GCOL.slots.get(el); if (!c.parentNode || c.parentNode === w){ el.parentNode.insertBefore(c, el); } } w.appendChild(el); };
+  const L = mk('g-lcol'), R = mk('g-rcol');
+  [vg.querySelector('.pg-daily'), vg.querySelector('.addcard'), vg.querySelector('#me-grade')].forEach(el => put(L, el));
+  [vg.querySelector('.gmemo-card'), vg.querySelector('.pg-notices')].forEach(el => put(R, el));
+}
+window.addEventListener('resize', () => { clearTimeout(gCols.t); gCols.t = setTimeout(() => { if (!gColsWant()) gColsRestore(); gCols(); }, 150); });
 function mgHost(){
+  if (!gColsWant() && document.getElementById('g-lcol')) gColsRestore();
   const el = $('#me-grade'); if (!el) return;
   if (!mgSlot){ mgSlot = document.createComment('me-grade'); el.parentNode.insertBefore(mgSlot, el); }
   const want = S.space === 'grade' && S.page === 'main';
-  if (want && el.parentNode !== $('#v-grade')){ $('#v-grade').appendChild(el); renderMeGrade(); }
-  else if (!want && el.parentNode === $('#v-grade')) mgSlot.parentNode.insertBefore(el, mgSlot.nextSibling);
+  if (want && !$('#v-grade').contains(el)){ $('#v-grade').appendChild(el); renderMeGrade(); }
+  else if (!want && $('#v-grade').contains(el)) mgSlot.parentNode.insertBefore(el, mgSlot.nextSibling);
+  gCols();
 }
 function renderGrade(){ mgHost(); renderKindPick(); renderGMemo(); renderHeader(); renderTabList(); renderPageHead(); renderGradeToday(); renderCal(); renderDay(); renderTasks(); renderNotices(); renderLinks(); resolveNames(); }
 
@@ -5054,8 +5074,11 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.36';
+const APP_VERSION = '2.37';
 const CHANGELOG = [
+  ['2.37', '12월 23일', [
+    '학년 공간(넓은 화면): 왼쪽(오늘·넣기·우리 학년)과 오른쪽(참고사항·공지) 칸이 따로 움직여요. 왼쪽 일정이 길어져도 공지가 밀려 내려가지 않아요.',
+  ]],
   ['2.36', '12월 21일', [
     '전담 수업일지(한 주 보기): 반 옆 ⇄를 누르고 다른 칸을 누르면 이번 주만 그 시간으로 옮겨요(수업이 있으면 서로 바꿔요). [되돌리기]로 바로 되돌려요.',
     '전담 보강: 쉬는 날·바뀐 시간표로 빠진 수업을 반별로 세어 "보강할 수업 ○시간"과 빠진 날을 보여 줘요. 빈칸의 +를 누르면 가장 많이 모자란 반부터 골라 바로 넣어요.',
