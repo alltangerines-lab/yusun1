@@ -134,7 +134,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 #reqT td input{width:54px;text-align:center}
 #reqT th{text-align:center}
 #srT th,#reqT th{white-space:nowrap}
-@media(min-width:900px){#t-rule,#t-io{column-count:2;column-gap:14px}#t-rule>.panel,#t-io>.panel{break-inside:avoid;display:inline-block;width:100%;vertical-align:top}#t-io textarea{min-height:90px}}
+@media(min-width:900px){#t-rule{column-count:2;column-gap:14px}#t-rule>.panel{break-inside:avoid;display:inline-block;width:100%;vertical-align:top}#t-io textarea{min-height:90px}}
 .g td.st{width:34px}
 @media(min-width:1400px){table.g{font-size:12.5px}.g td.c{height:29px}.g thead th{min-width:34px}.g .nm{min-width:108px;font-size:13px}}
 .verl{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:340px;overflow-y:auto}
@@ -144,6 +144,12 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .verl li .lb{flex:1}
 .verl li.mine .lb{font-weight:600;color:var(--accent)}
 .verl li.empty{color:var(--muted)}
+.mbg{position:fixed;inset:0;z-index:50;background:#14102080;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px 12px;overflow-y:auto}
+.mdl{background:var(--surface);border-radius:12px;width:min(640px,100%);box-shadow:0 20px 60px #0000004d}
+.mdl .mh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.mdl .mh h2{font-size:16px}
+.mdl .mb{padding:12px 16px 16px}
+.mdl h3.sub{font-size:14px;margin:16px 0 2px}
 .edbar{float:right;display:flex;gap:6px;margin-left:8px}
 .panel>*:not(.edbar):not(h2){clear:both}
 .sheet.rot td{white-space:nowrap}
@@ -195,7 +201,6 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
    <button data-tab="grid" aria-selected="true">근무표</button>
    <button data-tab="staff">간호사</button>
    <button data-tab="rule">조건</button>
-   <button data-tab="io">저장·인쇄</button>
   </nav>
  </div>
  <div class="bar" id="bar"><i></i></div>
@@ -208,6 +213,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
     <select id="genN" aria-label="몇 달 채울지"><option value="1">이번 달만</option><option value="2">다음 달까지</option><option value="3">3개월</option></select>
     <span class="sp"></span>
     <button id="midB">중간 변경</button>
+    <button id="pasteB">엑셀 붙여넣기</button>
     <button id="ctxB" aria-pressed="false">앞뒤 달 보기</button>
     <button id="undo" class="ico" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ico" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="verB" class="ico" title="버전 기록" aria-label="버전 기록"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button id="clr">고정 안 된 칸 비우기</button>
@@ -308,40 +314,34 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
   </div>
  </section>
 
- <section id="t-io" hidden>
-  <div class="panel" id="verP">
-   <h2>버전 기록</h2>
-   <p class="note">자동으로 채우기, 다시 맞추기, 붙여넣기를 하기 직전 모습이 저절로 저장돼요. 지금 모습을 이름 붙여 따로 저장할 수도 있어요. 원하는 버전의 "되돌리기"를 누르면 그때로 돌아가요.</p>
-   <div class="row"><input id="verName" placeholder="예: 2월 확정본" style="width:220px"><button class="pri" id="verSave">지금 버전 저장</button></div>
-   <ul id="verL" class="verl"></ul>
-  </div>
-  <div class="panel">
-   <h2>인쇄·엑셀</h2>
-   <p class="note">인쇄 파일은 열면 바로 인쇄 창이 떠요 (A4 가로). 엑셀 파일은 달마다 시트가 하나씩 생겨요.</p>
-   <div class="row"><label>범위<select id="exR"><option value="cur">보고 있는 달</option><option value="all">저장된 모든 달</option></select></label></div>
-   <div class="row"><button class="pri" id="prt2">인쇄 파일 저장</button><button class="pri" id="xl2">엑셀 파일 저장</button><button id="cpX">엑셀에 붙여넣기용 복사</button></div>
-  </div>
-  <div class="panel">
-   <h2>엑셀에서 근무 붙여넣기</h2>
-   <p class="note">엑셀에서 이름 칸부터 마지막 날짜까지 선택해 복사한 뒤 붙여넣으세요. 사번·구분 칸이 섞여 있어도 이름을 찾아 맞춰요.</p>
-   <textarea id="paste" placeholder="김간호	W	W		연차	..."></textarea>
-   <div class="ck" style="margin:8px 0"><label><input type="radio" name="pm" value="lock" checked> 원티드·휴가 신청으로 (고정)</label><label><input type="radio" name="pm" value="free"> 이미 짠 근무표로 (검사용)</label></div>
-   <button class="pri" id="doPaste">붙여넣기 적용</button> <span id="pasteMsg" class="note"></span>
-  </div>
-  <div class="panel">
-   <h2>백업</h2>
-   <p class="note">입력한 내용은 이 브라우저에만 저장돼요. 다른 컴퓨터에서 쓰려면 백업 파일을 저장해서 불러오세요.</p>
-   <div class="row">
-    <button id="svJ" hidden>백업 파일 저장</button>
-    <button id="cpJ">백업 내용 복사</button>
-    <label class="filebtn">백업 불러오기<input type="file" id="ldJ" accept=".json,application/json" style="display:none"></label>
-   </div>
-   <textarea id="cpBox" hidden readonly></textarea>
-   <div class="row"><button id="blank">빈 근무표로 새로 시작</button><button id="smp">예시 다시 불러오기</button></div>
-  </div>
- </section>
 </main>
 
+<div class="mbg" id="mVer" hidden><div class="mdl" role="dialog" aria-label="버전·백업">
+ <div class="mh"><h2>버전·백업</h2><button class="mini" data-close>닫기</button></div>
+ <div class="mb">
+  <p class="note">자동으로 채우기, 다시 맞추기, 붙여넣기를 하기 직전 모습이 저절로 저장돼요. 원하는 버전의 "되돌리기"를 누르면 그때로 돌아가요.</p>
+  <div class="row"><input id="verName" placeholder="예: 2월 확정본" style="width:220px"><button class="pri" id="verSave">지금 버전 저장</button></div>
+  <ul id="verL" class="verl"></ul>
+  <h3 class="sub">백업</h3>
+  <p class="note">입력한 내용은 이 브라우저에만 저장돼요. 다른 컴퓨터에서 쓰려면 백업 파일을 저장해서 불러오세요.</p>
+  <div class="row">
+   <button id="svJ" hidden>백업 파일 저장</button>
+   <button id="cpJ">백업 내용 복사</button>
+   <label class="filebtn">백업 불러오기<input type="file" id="ldJ" accept=".json,application/json" style="display:none"></label>
+  </div>
+  <textarea id="cpBox" hidden readonly></textarea>
+  <div class="row"><button id="blank">빈 근무표로 새로 시작</button><button id="smp">예시 다시 불러오기</button></div>
+ </div>
+</div></div>
+<div class="mbg" id="mPaste" hidden><div class="mdl" role="dialog" aria-label="엑셀에서 붙여넣기">
+ <div class="mh"><h2>엑셀에서 붙여넣기</h2><button class="mini" data-close>닫기</button></div>
+ <div class="mb">
+  <p class="note">엑셀에서 이름 칸부터 마지막 날짜까지 선택해 복사한 뒤 아래에 붙여넣으세요. 사번·구분 칸이 섞여 있어도 이름을 찾아 맞춰요. 지금 보고 있는 달에 들어가요.</p>
+  <textarea id="paste" placeholder="김간호	W	W		연차	..."></textarea>
+  <div class="ck" style="margin:8px 0"><label><input type="radio" name="pm" value="lock" checked> 원티드·휴가 신청으로 (고정)</label><label><input type="radio" name="pm" value="free"> 이미 짠 근무표로 (검사용)</label></div>
+  <div class="row"><button class="pri" id="doPaste">붙여넣기 적용</button><span id="pasteMsg" class="note"></span><span style="flex:1"></span><button id="cpX">지금 근무표를 엑셀용으로 복사</button></div>
+ </div>
+</div></div>
 <div id="pal" hidden><div class="in"><div class="t"><span id="palT"></span><button class="mini" id="palX">닫기</button></div><div class="bs" id="palB"></div></div></div>
 <div id="pop" hidden><div class="in">
  <h3 id="popT" style="font-size:22px;margin-bottom:8px"></h3>
@@ -773,7 +773,7 @@ function doPaste(){
   const cs=C(s),lk=Lk(s);
   vals.forEach((v,d)=>{v=norm(v);if(v&&!['D','E','N'].includes(v)&&!S.codes.some(x=>x.c===v))S.codes.push({c:v,k:'leave'});
    if(lock){if(v){cs[d]=v;lk[d]=v==='W'?'w':true}}else{cs[d]=v;lk[d]=false}});ok++});
- commit();$('#pasteMsg').textContent=`${ok}명 적용${added?`, 새로 ${added}명 추가`:''}`;
+ commit();$('#pasteMsg').textContent='';$('#paste').value='';$('#mPaste').hidden=true;toast(`${ok}명 붙여넣었어요${added?` (새로 ${added}명 추가)`:''}`);
 }
 
 /* ---------- 버전 기록 ---------- */
@@ -782,16 +782,16 @@ function loadV(){try{return JSON.parse(localStorage.getItem(VKEY)||'[]')}catch(e
 function storeV(v){for(let n=0;n<40;n++){try{localStorage.setItem(VKEY,JSON.stringify(v));return true}catch(e){const i=v.map(x=>x.auto).lastIndexOf(true);if(i<0||v.length<2)return false;v.splice(i,1)}}return false}
 function addVersion(label,auto=true){if(!S)return;let v=loadV();v.unshift({id:uid(),t:Date.now(),label,auto,ym:key(S.year,S.month),data:JSON.stringify(S)});
  const autos=v.filter(x=>x.auto);if(autos.length>25){const drop=new Set(autos.slice(25).map(x=>x.id));v=v.filter(x=>!drop.has(x.id))}
- if(!storeV(v))toast('저장 공간이 부족해 버전을 남기지 못했어요');if(tab==='io')renderV()}
+ if(!storeV(v))toast('저장 공간이 부족해 버전을 남기지 못했어요');if(!$('#mVer').hidden)renderV()}
 function fmtT(t){const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 function renderV(){const v=loadV();$('#verL').innerHTML=v.length?v.map(x=>`<li class="${x.auto?'':'mine'}"><span class="tm">${fmtT(x.t)}</span><span class="lb">${esc(x.label)}</span><button class="mini" data-vr="${x.id}">되돌리기</button><button class="mini" data-vd="${x.id}" aria-label="삭제">×</button></li>`).join(''):'<li class="empty">아직 저장된 버전이 없어요</li>'}
 
 /* ---------- 공통 ---------- */
 function render(){
   $$('nav.switch button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- ['grid','staff','rule','io'].forEach(t=>$('#t-'+t).hidden=t!==tab);
+ ['grid','staff','rule'].forEach(t=>$('#t-'+t).hidden=t!==tab);
  renderMonths();
- if(tab==='grid')renderGrid();if(tab==='staff')renderStaff();if(tab==='rule')renderRule();if(tab==='io')renderV();
+ if(tab==='grid')renderGrid();if(tab==='staff')renderStaff();if(tab==='rule')renderRule();
  renderPal();
 }
 function migrate(x){
@@ -908,16 +908,17 @@ $('#t-rule').addEventListener('click',e=>{const b=e.target.closest('button[data-
  if(a==='no'){if(editBak)S=JSON.parse(editBak);editP=null;editBak=null;save();render();toast('바꾼 내용을 취소했어요')}
 });
 /* 입출력 */
-const pname=()=>`근무표_인쇄_${monthsFor($('#exR').value)[0]}.html`;
 $('#prt').addEventListener('click',()=>saveFile(`근무표_인쇄_${key(S.year,S.month)}.html`,printHTML('cur')));
-$('#prt2').addEventListener('click',()=>saveFile(pname(),printHTML($('#exR').value)));
 $('#xl').addEventListener('click',()=>saveXL('cur'));
-$('#xl2').addEventListener('click',()=>saveXL($('#exR').value));
 $('#doPaste').addEventListener('click',doPaste);
-$('#verB').addEventListener('click',()=>{if(editGuard())return;tab='io';render();$('#verP').scrollIntoView({block:'start'})});
+const openM=id=>{if(editGuard())return;sel=null;renderPal();$(id).hidden=false;if(id==='#mVer')renderV()};
+$('#verB').addEventListener('click',()=>openM('#mVer'));
+$('#pasteB').addEventListener('click',()=>openM('#mPaste'));
+$$('.mbg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.mbg').forEach(m=>m.hidden=true)});
 $('#verSave').addEventListener('click',()=>{const n=$('#verName').value.trim()||`${S.year}년 ${S.month}월 저장`;addVersion(n,false);$('#verName').value='';renderV();toast('지금 버전을 저장했어요')});
 $('#verL').addEventListener('click',e=>{const r=e.target.closest('[data-vr]'),d=e.target.closest('[data-vd]');
- if(r){arm(r,()=>{const x=loadV().find(v=>v.id===r.dataset.vr);if(!x)return;addVersion('되돌리기 전 자동 저장');snap();S=migrate(JSON.parse(x.data));mo();save();tab='grid';render();toast(`"${x.label}" 때로 되돌렸어요`)});return}
+ if(r){arm(r,()=>{const x=loadV().find(v=>v.id===r.dataset.vr);if(!x)return;addVersion('되돌리기 전 자동 저장');snap();S=migrate(JSON.parse(x.data));mo();save();tab='grid';$('#mVer').hidden=true;render();toast(`"${x.label}" 때로 되돌렸어요`)});return}
  if(d){arm(d,()=>{storeV(loadV().filter(v=>v.id!==d.dataset.vd));renderV()})}});
 $('#cpX').addEventListener('click',()=>copy(tsv()));
 $('#cpJ').addEventListener('click',()=>copy(JSON.stringify(S)));
