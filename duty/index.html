@@ -158,6 +158,8 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 #t-rule .codes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:5px}
 #t-rule .cc{padding:2px 5px}#t-rule .cc select{min-height:26px}
 .g td.st{width:34px}
+.g .nmr{white-space:nowrap;padding:1px 8px;font-weight:500;background:var(--surface);text-align:left;font-size:12px}
+.g thead .nmr,.g tfoot .nmr{background:var(--surface-2);color:var(--muted);font-weight:500}
 @media(min-width:1400px){table.g{font-size:12.5px}.g td.c{height:29px}.g thead th{min-width:34px}.g .nm{min-width:108px;font-size:13px}}
 .verl{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:340px;overflow-y:auto}
 .verl li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
@@ -649,7 +651,7 @@ function renderGrid(){
  pDays.forEach((d,j)=>h+=ctxTh(py,pm,po,d,j===0));
  for(let d=1;d<=n;d++){const w=dw(S.year,S.month,d);h+=`<th class="${isHol(d)?'hol':w===0||w===6?'we':''} ${d===1&&ctx?'mb':''}" title="${esc(holName(d))}"><b>${d}</b>${DOW[w]}</th>`}
  nDays.forEach((d,j)=>h+=ctxTh(ny,nm2,no,d,j===0));
- h+='<th>D</th><th>E</th><th>N</th><th>OFF</th><th>주말</th><th title="남은 휴가">잔휴</th></tr></thead><tbody>';
+ h+='<th class="nmr">이름</th><th>D</th><th>E</th><th>N</th><th>OFF</th><th>주말</th><th title="남은 휴가">잔휴</th></tr></thead><tbody>';
  const rl={'3':'','S':'상근','X':'제외'};
  S.staff.forEach((s,i)=>{if(gone(s))return;const cs=C(s),lk=Lk(s);
   h+=`<tr class="${picked.has(s.id)?'picked':''}"><td class="nm" data-pick="${s.id}"><span class="bx"></span>${esc(s.name)}<small>${esc([s.lvl==='일반'?'':s.lvl,rl[s.role]].filter(Boolean).join('·'))}</small></td>`;
@@ -660,6 +662,7 @@ function renderGrid(){
    const f=flag[i+','+d]||'',isSel=sel&&sel.i===i&&sel.d===d;
    h+=`<td class="c ${cellClass(c)} ${lk[d]&&c?'lk':''} ${lk[d]==='w'&&'DEN'.includes(cls(c))&&c?'wb':''} ${f} ${isSel?'sel':''} ${d===0&&ctx?'mb':''} ${chg.has(key(S.year,S.month)+'|'+s.id+'|'+d)?'chg':''}" data-i="${i}" data-d="${d}">${esc(c)}</td>`}
   nDays.forEach((d,j)=>h+=ctxTd(((no.cells[s.id]||[])[d-1])||'',j===0));
+  h+=`<td class="nmr">${esc(s.name)}</td>`;
   h+=`<td class="st">${st.D}</td><td class="st">${st.E}</td><td class="st">${st.N}</td><td class="st">${st.O}</td><td class="st">${st.we}</td><td class="st" style="${(leaveLeft(s)??0)<0?'color:var(--bad);font-weight:700':''}">${lvTxt(s)}</td></tr>`;
  });
  h+='</tbody><tfoot>';
@@ -667,7 +670,7 @@ function renderGrid(){
   if(pDays.length)h+=`<td colspan="7" class="ctxf"></td>`;
   for(let d=0;d<n;d++){const v=m.cnt[d]?m.cnt[d][x]:0,r=+m.req[d][x]||0;h+=`<td class="f ${v<r?'lo':v>r?'hi':''}" data-fd="${d}" title="필요 ${r}명">${v}<small style="color:var(--mute)">/${r}</small></td>`}
   if(nDays.length)h+=`<td colspan="7" class="ctxf"></td>`;
-  h+='<td colspan="6"></td></tr>'}
+  h+=`<th class="nmr">${x} 인원</th><td colspan="6"></td></tr>`}
  $('#grid').innerHTML=h+'</tfoot>';
  const bad=rep.filter(r=>r.t==='bad'),warn=rep.filter(r=>r.t==='warn');
  const wb=rep.filter(r=>r.m==='원티드 오프를 못 지킴').length;
