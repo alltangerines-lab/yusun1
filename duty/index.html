@@ -172,6 +172,12 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .mdl .mh h2{font-size:16px}
 .mdl .mb{padding:12px 16px 16px}
 .mdl h3.sub{font-size:14px;margin:16px 0 2px}
+.drw{position:fixed;top:62px;right:0;bottom:0;width:min(380px,100vw);z-index:30;background:var(--surface);border-left:1px solid var(--line);box-shadow:-10px 0 30px #00000022;display:flex;flex-direction:column}
+.drw .mh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.drw .mh h2{font-size:15px}
+.drw .iss{flex:1;overflow-y:auto;padding:8px 14px 14px}
+.chip.btn{cursor:pointer;border:1px solid transparent}
+.chip.btn:hover{border-color:currentColor}
 .edbar{float:right;display:flex;gap:6px;margin-left:8px}
 .panel>*:not(.edbar):not(h2){clear:both}
 .sheet.rot td{white-space:nowrap}
@@ -255,7 +261,6 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
     <span style="--c:var(--D)">데이</span><span style="--c:var(--E)">이브닝</span><span style="--c:var(--N)">나이트</span><span style="--c:var(--L)">휴가</span><span style="--c:var(--accent)">고정(원티드)</span><span style="--c:var(--bad)">규칙 위반</span>
     <span id="sampleNote" style="--c:transparent">예시 데이터예요</span><span id="holNote" style="--c:transparent;color:var(--bad)" hidden></span>
    </div>
-   <div class="iss"><div class="ch"><h2>확인할 점</h2><span class="sp"></span><label class="ck" style="font-size:12px;color:var(--muted)"><input type="checkbox" id="showInfo"> 인원 많은 날도 보기</label></div><ul id="issues"></ul></div>
   </div>
  </section>
 
@@ -338,6 +343,11 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 
 </main>
 
+<aside id="issD" class="drw" hidden aria-label="확인할 점">
+ <div class="mh"><h2>확인할 점</h2><button class="mini" id="issX">닫기</button></div>
+ <label class="ck" style="font-size:12px;color:var(--muted);padding:8px 14px 0"><input type="checkbox" id="showInfo"> 인원 많은 날도 보기</label>
+ <div class="iss"><ul id="issues"></ul></div>
+</aside>
 <div class="mbg" id="mVer" hidden><div class="mdl" role="dialog" aria-label="버전·백업">
  <div class="mh"><h2>버전·백업</h2><button class="mini" data-close>닫기</button></div>
  <div class="mb">
@@ -655,7 +665,7 @@ function renderGrid(){
  const wb=rep.filter(r=>r.m==='원티드 오프를 못 지킴').length;
  const nf=m.solv.map((_,k)=>k).filter(k=>m.nFair[k]).map(k=>m.NC[k]);
  const rg=a=>a.length?`${Math.min(...a)}~${Math.max(...a)}`:'-';
- $('#chips').innerHTML=`<span class="chip ${bad.length?'red':''}">꼭 고칠 곳 <b>${bad.length}</b></span><span class="chip">확인 <b>${warn.length}</b></span><span class="chip">1인 나이트 <b>${rg(nf)}</b>개</span><span class="chip">1인 주말·공휴 근무 <b>${rg(m.WE)}</b>일</span>`+(wb?`<span class="chip red">못 지킨 원티드 <b>${wb}</b>칸</span>`:'')+([...chg].some(k=>k.startsWith(key(S.year,S.month)+'|'))?`<span class="chip acc">바뀐 칸 <b>${Object.entries(chgWho).map(([n,c])=>esc(n)+' '+c).join(', ')}</b> <button class="mini" id="chgX" style="min-height:20px;padding:0 6px">표시 지우기</button></span>`:'');
+ $('#chips').innerHTML=`<button class="chip btn ${bad.length?'red':''}" data-iss="1" title="확인할 점 열기">꼭 고칠 곳 <b>${bad.length}</b> ›</button><button class="chip btn" data-iss="1" title="확인할 점 열기">확인 <b>${warn.length}</b> ›</button><span class="chip">1인 나이트 <b>${rg(nf)}</b>개</span><span class="chip">1인 주말·공휴 근무 <b>${rg(m.WE)}</b>일</span>`+(wb?`<span class="chip red">못 지킨 원티드 <b>${wb}</b>칸</span>`:'')+([...chg].some(k=>k.startsWith(key(S.year,S.month)+'|'))?`<span class="chip acc">바뀐 칸 <b>${Object.entries(chgWho).map(([n,c])=>esc(n)+' '+c).join(', ')}</b> <button class="mini" id="chgX" style="min-height:20px;padding:0 6px">표시 지우기</button></span>`:'');
  const ord={bad:0,warn:1,info:2},col={bad:'var(--bad)',warn:'var(--warn)',info:'var(--muted)'};
 const showI=$('#showInfo').checked; const list=rep.filter(r=>showI||r.t!=='info').sort((a,b)=>ord[a.t]-ord[b.t]||(a.d-b.d)).slice(0,100);
  $('#issues').innerHTML=list.length?list.map((r,j)=>{const who=r.i>=0?S.staff[r.i].name:'';const day=r.d>=0?`${r.d+1}일(${DOW[dw(S.year,S.month,r.d+1)]})`:'한 달';return `<li style="--c:${col[r.t]}" data-j="${j}"><i>${{bad:'고칠 곳',warn:'확인',info:'참고'}[r.t]}</i>${esc([day,who,r.m].filter(Boolean).join(' · '))}</li>`}).join(''):'<li class="ok"><img src="mascot.png" alt="" width="37" height="36">규칙에 어긋나는 곳이 없어요</li>';
@@ -814,7 +824,7 @@ function renderV(){const v=loadV();$('#verL').innerHTML=v.length?v.map(x=>`<li c
 /* ---------- 공통 ---------- */
 function render(){
   $$('nav.switch button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- ['grid','staff','rule'].forEach(t=>$('#t-'+t).hidden=t!==tab);
+ ['grid','staff','rule'].forEach(t=>$('#t-'+t).hidden=t!==tab);if(tab!=='grid')$('#issD').hidden=true;
  renderMonths();
  if(tab==='grid')renderGrid();if(tab==='staff')renderStaff();if(tab==='rule')renderRule();
  renderPal();
@@ -846,8 +856,10 @@ $('#mPick').addEventListener('click',e=>{e.stopPropagation();const b=e.target.cl
 document.addEventListener('click',()=>{$('#mPick').hidden=true});
 $('#mPrev').addEventListener('click',()=>!editGuard()&&goMonth(...addM(S.year,S.month,-1)));$('#mNext').addEventListener('click',()=>!editGuard()&&goMonth(...addM(S.year,S.month,1)));
 $('#showInfo').addEventListener('change',renderGrid);
+$('#chips').addEventListener('click',e=>{if(e.target.id==='chgX'){chg=new Set();chgWho={};renderGrid();return}if(e.target.closest('[data-iss]')){$('#issD').hidden=false}});
+$('#issX').addEventListener('click',()=>{$('#issD').hidden=true});
 $('#midB').addEventListener('click',()=>{if(sel)replan(sel.d);else toast('사정이 생긴 날의 칸을 먼저 누르고 고친 뒤, 아래 "○일부터 최소로 다시 맞추기"를 누르세요')});
-$('#chips').addEventListener('click',e=>{if(e.target.id==='chgX'){chg=new Set();chgWho={};renderGrid()}});
+
 $('#ctxB').addEventListener('click',e=>{ctx=!ctx;e.currentTarget.setAttribute('aria-pressed',ctx);e.currentTarget.textContent=ctx?'앞뒤 달 숨기기':'앞뒤 달 보기';renderGrid();if(ctx){const g=$('.gw');g.scrollLeft=0}});
 $('#genN').addEventListener('change',()=>$('#gen').textContent=genLabel());
 $('#gen').addEventListener('click',()=>genMany(+$('#genN').value));
@@ -866,7 +878,7 @@ $('#grid').addEventListener('click',e=>{
  const c=e.target.closest('td[data-d]');if(c&&c.dataset.i!=null){select(+c.dataset.i,+c.dataset.d);return}
  const f=e.target.closest('td[data-fd]');if(f){const d=+f.dataset.fd+1,r=reqFor(d);$('#pop').hidden=false;$('#pop').dataset.d=d;$('#popT').textContent=`${S.month}월 ${d}일 필요 인원`;$('#pD').value=r.D;$('#pE').value=r.E;$('#pN').value=r.N}
 });
-$('#issues').addEventListener('click',e=>{const li=e.target.closest('li[data-j]');if(!li)return;const r=$('#issues')._list[+li.dataset.j];if(r.i>=0&&r.d>=0)select(r.i,r.d);else if(r.d>=0){const c=$(`#grid td[data-fd="${r.d}"]`);c&&c.scrollIntoView({block:'center',inline:'center'})}else if(r.i>=0)select(r.i,0)});
+$('#issues').addEventListener('click',e=>{const li=e.target.closest('li[data-j]');if(!li)return;if(innerWidth<700)$('#issD').hidden=true;const r=$('#issues')._list[+li.dataset.j];if(r.i>=0&&r.d>=0)select(r.i,r.d);else if(r.d>=0){const c=$(`#grid td[data-fd="${r.d}"]`);c&&c.scrollIntoView({block:'center',inline:'center'})}else if(r.i>=0)select(r.i,0)});
 $('#palB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;const s=S.staff[sel.i];
  if(b.dataset.act==='replan'){replan(sel.d);return}
  if(b.dataset.act==='clear')setCell(sel.i,sel.d,'',false);
