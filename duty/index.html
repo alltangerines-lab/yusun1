@@ -416,7 +416,7 @@ function holAuto(y,m){
  return {list:all.filter(x=>x.m===m).map(({d,n})=>({d,n})),exact:false};
 }
 
-function defCodes(){return [['W','off'],['W1','off'],['공휴','off'],['대휴','off'],['대휴1','off'],['연차','leave'],['생휴','leave'],['보상','leave'],['수면','leave'],['청원','leave'],['휴직','leave'],['교육','work'],['D5','work'],['퇴사','gone']].map(([c,k])=>({c,k}))}
+function defCodes(){return [['W','off'],['W1','off'],['U','off'],['공휴','off'],['대휴','off'],['대휴1','off'],['연차','leave'],['생휴','leave'],['보상','leave'],['수면','leave'],['청원','leave'],['휴직','leave'],['교육','work'],['D5','work'],['퇴사','gone']].map(([c,k])=>({c,k}))}
 function defReq(){const a={D:3,E:3,N:2};return {0:{D:2,E:3,N:2},1:{...a},2:{...a},3:{...a},4:{...a},5:{...a},6:{D:3,E:2,N:2},h:{D:2,E:3,N:2}}}
 function defSR(){const b={maxRun:0,minRun:1,offAfter:0,mMax:0,sen:0,newMax:'',noNew:true};return {D:{...b},E:{...b},N:{...b,maxRun:2,minRun:2,offAfter:2,mMax:8}}}
 function defRules(){return {maxWork:5,workOff:2,weekOff:2,weekLeave:false,forbid:'ED',avoid:'',strength:1,wantMode:'soft'}}
@@ -839,6 +839,7 @@ function migrate(x){
   x.staff.forEach(s=>{o.cells[s.id]=s.cells||[];o.lock[s.id]=s.lock||[];delete s.cells;delete s.lock});x.months={[k]:o}}
  x.req=x.req||defReq();x.sr=x.sr||defSR();x.rules={...defRules(),...x.rules};x.reqLeave=x.reqLeave||[{c:'생휴',n:1},{c:'보상',n:1}];x.codes=x.codes||defCodes();x.dayCode=x.dayCode||'D5';
  if(!x.codes.some(c=>c.c==='퇴사'))x.codes.push({c:'퇴사',k:'gone'});
+ {const u=x.codes.find(c=>c.c==='U');if(!u)x.codes.splice(2,0,{c:'U',k:'off'});else if(!x.uFix){u.k='off'}x.uFix=1}
  x.staff.forEach(s=>{s.skipReq=s.skipReq||'';s.sh=s.sh||{D:1,E:1,N:1}});x.v=2;return x;
 }
 function goMonth(y,m){S.year=y;S.month=m;mo();sel=null;save();render()}
