@@ -178,6 +178,11 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .drw .iss{flex:1;overflow-y:auto;padding:8px 14px 14px}
 .chip.btn{cursor:pointer;border:1px solid transparent}
 .chip.btn:hover{border-color:currentColor}
+.split{position:relative;display:inline-flex}
+.split #gen{border-radius:8px 0 0 8px}
+.split #genM{border-radius:0 8px 8px 0;border-left:1px solid color-mix(in srgb,var(--accent-ink) 35%,transparent);padding:0 9px}
+.gmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #0000002e;padding:5px;display:flex;flex-direction:column;min-width:200px}
+.gmenu button{border:0;text-align:left;border-radius:6px}
 .edbar{float:right;display:flex;gap:6px;margin-left:8px}
 .panel>*:not(.edbar):not(h2){clear:both}
 .sheet.rot td{white-space:nowrap}
@@ -237,15 +242,14 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
  <section id="t-grid">
   <div class="card">
    <div class="ch">
-    <button class="pri" id="gen">자동으로 채우기</button>
-    <select id="genN" aria-label="몇 달 채울지"><option value="1">이번 달만</option><option value="2">다음 달까지</option><option value="3">3개월</option></select>
-    <span class="sp"></span>
     <button id="midB">중간 변경</button>
     <button id="pasteB">엑셀 붙여넣기</button>
     <button id="ctxB" aria-pressed="false">앞뒤 달 보기</button>
+    <span class="sp"></span>
     <button id="undo" class="ico" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ico" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="verB" class="ico" title="버전 기록" aria-label="버전 기록"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button id="clr">고정 안 된 칸 비우기</button>
     <button id="prt" class="ico" title="인쇄" aria-label="인쇄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg></button><button id="xl" class="ico" title="엑셀 파일로 저장" aria-label="엑셀 파일로 저장"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/><path d="M13 11.5l4 5M17 11.5l-4 5" stroke-width="1.6"/></svg></button>
+    <div class="split"><button class="pri" id="gen">자동으로 채우기</button><button class="pri" id="genM" aria-label="여러 달 채우기" aria-haspopup="menu">▾</button><div id="genMenu" class="gmenu" hidden><button data-g="1">이번 달만 채우기</button><button data-g="2">다음 달까지 이어서 채우기</button><button data-g="3">3개월 이어서 채우기</button></div></div>
    </div>
    <div class="chips" id="chips"></div>
    <div class="selbar" id="selbar" hidden>
@@ -861,8 +865,10 @@ $('#issX').addEventListener('click',()=>{$('#issD').hidden=true});
 $('#midB').addEventListener('click',()=>{if(sel)replan(sel.d);else toast('사정이 생긴 날의 칸을 먼저 누르고 고친 뒤, 아래 "○일부터 최소로 다시 맞추기"를 누르세요')});
 
 $('#ctxB').addEventListener('click',e=>{ctx=!ctx;e.currentTarget.setAttribute('aria-pressed',ctx);e.currentTarget.textContent=ctx?'앞뒤 달 숨기기':'앞뒤 달 보기';renderGrid();if(ctx){const g=$('.gw');g.scrollLeft=0}});
-$('#genN').addEventListener('change',()=>$('#gen').textContent=genLabel());
-$('#gen').addEventListener('click',()=>genMany(+$('#genN').value));
+$('#gen').addEventListener('click',()=>genMany(1));
+$('#genM').addEventListener('click',e=>{e.stopPropagation();$('#genMenu').hidden=!$('#genMenu').hidden});
+$('#genMenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-g]');if(!b)return;$('#genMenu').hidden=true;genMany(+b.dataset.g)});
+document.addEventListener('click',()=>{$('#genMenu').hidden=true});
 $('#clr').addEventListener('click',e=>arm(e.currentTarget,()=>{snap();S.staff.forEach(s=>{const cs=C(s),lk=Lk(s);cs.forEach((c,d)=>{if(!lk[d])cs[d]=''})});commit();toast('고정 칸만 남겼어요')}));
 const undo=()=>{if(!hist.length)return toast('되돌릴 게 없어요');fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());save();render()};
 const redo=()=>{if(!fut.length)return toast('다시 할 게 없어요');hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());save();render()};
