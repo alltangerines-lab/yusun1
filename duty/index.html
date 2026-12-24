@@ -189,7 +189,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .gmenu button{border:0;text-align:left;border-radius:6px}
 .mdl.wide{width:min(880px,100%)}
 .help{font-size:14px;line-height:1.7}
-.help .hnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;position:sticky;top:0;background:var(--surface);padding:4px 0 8px;border-bottom:1px solid var(--line)}
+.help .hnav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
 .help .hnav a{font-size:12.5px;color:var(--accent);text-decoration:none;background:var(--accent-soft);padding:2px 9px;border-radius:999px}
 .help section{padding:10px 0 6px;border-bottom:1px solid var(--line);scroll-margin-top:50px}
 .help section:last-child{border-bottom:0}
@@ -202,6 +202,24 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .help .lg2 i{display:inline-block;width:18px;height:14px;border-radius:3px;margin-right:5px;vertical-align:-2px;background:var(--surface);border:1px solid var(--line);position:relative}
 .help .lg2 i.tri::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 7px 7px 0;border-color:transparent var(--accent) transparent transparent}
 .top .helpb{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;font-weight:700;font-size:15px}
+.mdl.hlp{width:min(1000px,100%)}
+.help{font-size:17px;line-height:1.75;color:var(--fg)}
+.help .hnav a{font-size:15px;padding:5px 14px}
+.help h3{font-size:22px;margin:8px 0 12px}
+.help h3 small{font-size:14px;color:var(--muted);font-weight:500;margin-left:6px}
+.help .st{display:flex;gap:14px;padding:14px 0;border-top:1px dashed var(--line)}
+.help .st:first-of-type{border-top:0}
+.help .sn{flex:none;width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:19px;display:grid;place-items:center}
+.help .sb{flex:1;min-width:0}
+.help h4{font-size:19px;margin:4px 0 6px}
+.help .sb p{margin:4px 0}
+.help figure{margin:10px 0 4px}
+.help figure img{width:100%;height:auto;border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px #0000001a;display:block}
+.help kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:14px;background:var(--surface-2)}
+.help .faq{background:var(--surface-2);border-radius:10px;padding:10px 14px;margin:8px 0}
+.help .faq b{font-size:17px}.help .faq p{margin:4px 0 0;color:var(--fg)}
+.hlp .mh button{font-size:15px;padding:8px 18px}
+@media(max-width:600px){.help{font-size:16px}.help .st{flex-direction:column;gap:6px}}
 .edbar{float:right;display:flex;gap:6px;margin-left:8px}
 .panel>*:not(.edbar):not(h2){clear:both}
 .sheet.rot td{white-space:nowrap}
@@ -391,91 +409,14 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
  <div class="row"><label>공휴일 이름<input id="hpN" placeholder="예: 병원 개원기념일" style="width:220px"></label></div>
  <div class="row"><button class="pri" id="hpOn">공휴일로 넣기</button><button id="hpOff">공휴일에서 빼기</button><button id="hpX">닫기</button></div>
 </div></div>
-<div class="mbg" id="mHelp" hidden><div class="mdl wide" role="dialog" aria-label="사용법">
- <div class="mh"><h2>사용법</h2><button class="mini" data-close>닫기</button></div>
- <div class="mb help">
-  <nav class="hnav"><a href="#h1">처음 시작</a><a href="#h2">매달 짜기</a><a href="#h3">중간에 바뀔 때</a><a href="#h4">퇴사·명단</a><a href="#h5">공휴일</a><a href="#h6">인쇄·엑셀</a><a href="#h7">되돌리기·백업</a><a href="#h8">표시 뜻</a><a href="#h9">자주 묻는 것</a></nav>
-
-  <section id="h1"><h3>1. 처음 시작하기 (한 번만)</h3>
-   <ol>
-    <li><b>명단 넣기</b>: 위쪽 <b>간호사</b> 탭 → <b>명단 추가</b>를 누르고, 엑셀에서 이름 열을 복사해 붙여넣은 뒤 <b>추가</b>를 눌러요.</li>
-    <li><b>사람별 조건</b>: <b>명단 수정</b>을 누르고 구분(3교대·상근·제외), 연차(신규·일반·책임), 할 수 있는 근무(D·E·N)를 맞춘 뒤 <b>확인</b>을 눌러요. 여러 명을 체크하면 한꺼번에 바꿀 수 있어요. 파트장님처럼 주 5일 근무하는 분은 "상근(주5일)"으로 두세요.</li>
-    <li><b>병동 규칙 확인</b>: <b>조건</b> 탭에서 요일별 필요 인원, 나이트 규칙 등을 봐요. 바꿀 칸의 <b>수정</b>을 누르고 고친 뒤 <b>확인</b>을 눌러요.</li>
-    <li><b>지난달 근무 가져오기</b>: 1월처럼 이미 짠 달이 있으면 그 달로 이동한 뒤, 근무표 오른쪽 위 <b>엑셀 아이콘 → 엑셀에서 가져오기</b>를 눌러요. 엑셀에서 이름부터 마지막 날까지 복사해 붙여넣고 <b>"이미 짠 근무표로"</b>를 골라 적용해요. 그러면 다음 달이 지난달 마지막 근무에 이어서 짜여요.</li>
-   </ol>
-  </section>
-
-  <section id="h2"><h3>2. 매달 근무표 짜기</h3>
-   <ol>
-    <li><b>달 고르기</b>: 위쪽 ‹ › 화살표나 "2027년 2월 ▾"를 눌러 짤 달로 가요.</li>
-    <li><b>원티드 오프·휴가 넣기</b>: 그 사람의 그 날짜 칸을 누르면 아래에 버튼이 나와요. <b>원티드 오프</b>나 연차·생휴 같은 휴가를 누르면 칸 오른쪽 위에 보라색 삼각형이 생겨요. 이 칸은 <b>고정</b>이라 자동으로 채워도 바뀌지 않아요.</li>
-    <li><b>자동으로 채우기</b>: 왼쪽 위 <b>자동으로 채우기</b>를 누르면 몇 초 뒤 나머지 칸이 채워져요. 여러 달을 한 번에 짜려면 옆의 ▾를 눌러 "다음 달까지 이어서 채우기"를 골라요.</li>
-    <li><b>확인하기</b>: 위쪽 <b>꼭 고칠 곳</b>이 0이면 규칙을 다 지킨 거예요. 숫자가 있으면 눌러서 목록을 보고, 한 줄을 누르면 그 칸으로 가요. 빨간 테두리 칸이 규칙에 어긋난 칸이에요.</li>
-    <li><b>직접 고치기</b>: 칸을 누르고 아래 버튼을 눌러요. 컴퓨터에서는 칸을 누른 뒤 키보드 D·E·N·W를 눌러도 되고, 화살표로 옆 칸으로 움직여요. 직접 바꾼 칸은 고정돼요.</li>
-    <li><b>마음에 안 들면</b>: 다시 <b>자동으로 채우기</b>를 누르면 고정 칸은 그대로 두고 새로 짜요.</li>
-   </ol>
-   <p class="tip">아래쪽 "D 인원·E 인원·N 인원" 숫자를 누르면 그 날짜만 필요 인원을 다르게 할 수 있어요.</p>
-  </section>
-
-  <section id="h3"><h3>3. 중간에 사정이 생겼을 때</h3>
-   <ol>
-    <li>사정이 생긴 사람의 그 날 칸을 누르고 연차·병가 같은 코드를 넣어요.</li>
-    <li>같은 칸을 누른 채로 아래 <b>"○일부터 최소로 다시 맞추기"</b>를 눌러요.</li>
-    <li>그 날 앞쪽은 하나도 안 바뀌고, 그 뒤에서 꼭 필요한 칸만 바뀌어요. 바뀐 칸은 <b>보라 점선</b>으로 보이고, 위쪽에 누가 몇 칸 바뀌었는지 나와요.</li>
-   </ol>
-   <p><b>몇 명만 다시 짜기</b>: 근무표 왼쪽 이름을 누르면 선택돼요. 위에 나오는 "이 사람들만 다시 채우기"를 누르면 그 사람들만 다시 짜요. "전부 고정"을 누르면 그 사람들 근무가 그대로 잠겨요.</p>
-   <p><b>원티드 오프를 다 못 지킬 때</b>: 사람이 모자라면 꼭 필요한 만큼만 원티드 오프를 근무로 바꾸고, 여러 사람에게 나눠요. 그 칸은 보라 빗금으로 보여요. 절대 바꾸지 않게 하려면 조건 탭 → 전체 규칙 → "원티드 오프를 못 지킬 때"를 "절대 안 바꾸기"로 두세요.</p>
-  </section>
-
-  <section id="h4"><h3>4. 퇴사·명단 바뀔 때</h3>
-   <ul>
-    <li><b>퇴사</b>: 마지막으로 일한 날 다음 날 칸을 누르고 휴가 묶음의 <b>퇴사</b>를 눌러요. 그날부터 그달 끝까지 "퇴사"로 채워지고, 다음 달부터는 근무표와 명단에서 빠져요. 잘못 눌렀으면 퇴사 칸을 누르고 <b>지우기</b>를 누르면 취소돼요.</li>
-    <li><b>명단에서 빼기</b>: 간호사 탭 → 명단 수정 → 체크 → <b>선택한 사람 삭제</b>를 눌러요. 이번 달부터 빠지고, 지난달 근무표에는 그대로 남아요.</li>
-    <li><b>이전 명단</b>: 간호사 탭 아래 <b>▸ 이전 명단</b>을 누르면 빠진 사람이 보여요. 복직하면 <b>다시 넣기</b>를 눌러요.</li>
-    <li><b>남은 휴가(잔휴)</b>: 명단 수정에서 "남은 휴가"에 이번 달 시작 기준 개수를 적으면, 연차를 쓸 때마다 저절로 줄어요. 근무표 맨 오른쪽 "잔휴" 칸에 보여요.</li>
-   </ul>
-  </section>
-
-  <section id="h5"><h3>5. 공휴일</h3>
-   <p>2026~2028년 공휴일은 저절로 들어가요. 바꾸려면 근무표 위쪽 <b>날짜를 눌러</b> "공휴일로 넣기"나 "공휴일에서 빼기"를 누르세요. 병원 개원기념일처럼 따로 쉬는 날도 이렇게 넣으면 돼요.</p>
-  </section>
-
-  <section id="h6"><h3>6. 인쇄·엑셀</h3>
-   <ul>
-    <li><b>인쇄</b>: 프린터 아이콘을 누르면 인쇄 파일이 저장돼요. 파일을 열면 바로 인쇄 창이 떠요(A4 가로).</li>
-    <li><b>엑셀</b>: 표 모양 아이콘 → <b>엑셀 파일로 내보내기</b>를 누르면 엑셀 파일이 저장돼요.</li>
-   </ul>
-  </section>
-
-  <section id="h7"><h3>7. 되돌리기·버전·백업</h3>
-   <ul>
-    <li><b>되돌리기</b>: 굽은 화살표 아이콘(←)을 누르면 바로 전으로 돌아가요.</li>
-    <li><b>버전</b>: 시계 아이콘을 누르면 "버전·백업" 창이 떠요. 자동으로 채우기 같은 큰 작업 직전 모습이 저절로 남아 있어서, <b>되돌리기</b>를 두 번 누르면 그때로 돌아가요. 확정본은 이름을 붙여 <b>지금 버전 저장</b>을 해 두세요.</li>
-    <li><b>백업</b>: 같은 창에서 <b>백업 파일 저장</b>을 누르면 파일이 하나 저장돼요. 한 달에 한 번쯤 해 두세요.</li>
-    <li><b>다른 컴퓨터로 옮기기</b>: 백업 파일을 USB나 메일로 옮긴 뒤, 새 컴퓨터 크롬에서 이 주소를 열고 시계 아이콘 → <b>백업 불러오기</b>를 눌러요.</li>
-   </ul>
-  </section>
-
-  <section id="h8"><h3>8. 화면 표시 뜻</h3>
-   <div class="lg2">
-    <span><i style="background:var(--D)"></i>데이</span><span><i style="background:var(--E)"></i>이브닝</span><span><i style="background:var(--N)"></i>나이트</span><span><i style="background:var(--L)"></i>휴가</span>
-    <span><i class="tri"></i>보라 삼각형: 고정 칸(원티드·직접 넣은 칸)</span>
-    <span><i style="box-shadow:inset 0 0 0 2px var(--bad)"></i>빨간 테두리: 규칙 위반</span>
-    <span><i style="outline:2px dashed var(--accent);outline-offset:-3px"></i>보라 점선: 방금 바뀐 칸</span>
-    <span><i style="box-shadow:inset 0 0 0 2px var(--accent)"></i>보라 테두리 빗금: 못 지킨 원티드</span>
-   </div>
-   <p>아래쪽 "3/3"은 "실제 인원/필요 인원"이에요. 빨간 칸은 사람이 모자란 날이에요.</p>
-  </section>
-
-  <section id="h9"><h3>9. 자주 묻는 것</h3>
-   <dl>
-    <dt>다른 컴퓨터나 휴대폰에서 열었더니 내용이 없어요.</dt><dd>입력한 내용은 그 컴퓨터의 크롬 안에만 저장돼요. 백업 파일로 옮겨야 해요(7번).</dd>
-    <dt>크롬 기록을 지워도 되나요?</dt><dd>"쿠키 및 사이트 데이터"를 지우면 내용이 사라질 수 있어요. 지우기 전에 꼭 백업 파일을 저장하세요.</dd>
-    <dt>꼭 고칠 곳이 계속 남아요.</dt><dd>사람이 부족하거나 원티드가 한 날에 몰리면 규칙을 다 지킬 수 없어요. 목록을 눌러 그 칸을 직접 고치거나, 조건 탭에서 그날 필요 인원을 조정하세요.</dd>
-    <dt>잘못 눌러서 다 바뀌었어요.</dt><dd>시계 아이콘 → 버전 기록에서 바뀌기 전 버전의 <b>되돌리기</b>를 누르세요.</dd>
-   </dl>
-  </section>
- </div>
+<div class="mbg" id="mHelp" hidden><div class="mdl wide hlp" role="dialog" aria-label="사용법">
+ <div class="mh"><h2>사용법</h2><button data-close>닫기</button></div>
+ <div class="mb help"><nav class="hnav"><a href="#h1">처음 시작하기</a><a href="#h2">매달 근무표 짜기</a><a href="#h3">중간에 사정이 생겼을 때</a><a href="#h4">퇴사·공휴일</a><a href="#h5">인쇄·되돌리기·백업</a><a href="#h6">꼭 알아 두세요</a></nav><section id="h1"><h3>처음 시작하기 <small>한 번만 하면 돼요</small></h3><div class="st"><div class="sn">1</div><div class="sb"><h4>간호사 이름 넣기</h4><p>위쪽 <b>간호사</b> 탭을 누르고, 오른쪽 위 <b>명단 추가</b>를 눌러요.</p><p>엑셀에서 이름 칸만 쭉 끌어서 복사(<kbd>Ctrl</kbd>+<kbd>C</kbd>)한 뒤, 빨간 네모 칸에 붙여넣기(<kbd>Ctrl</kbd>+<kbd>V</kbd>)하고 <b>추가</b>를 눌러요.</p><figure><img src="guide/g01.jpg" alt="명단 추가 창" loading="lazy"></figure></div></div><div class="st"><div class="sn">2</div><div class="sb"><h4>사람마다 조건 맞추기</h4><p><b>명단 수정</b>을 누르면 표가 열려요. 빨간 네모 칸들을 사람마다 맞춰요.</p><ul><li><b>구분</b>: 3교대 / 상근(주5일, 파트장님) / 제외(휴직 등)</li><li><b>연차</b>: 신규 / 일반 / 책임</li><li><b>데이·이브닝·나이트</b>: 할 수 있는 근무만 체크</li></ul><p>다 고쳤으면 오른쪽 위 <b>확인</b>을 꼭 눌러요. 잘못 고쳤으면 <b>취소</b>를 누르면 돼요.</p><figure><img src="guide/g02.jpg" alt="명단 수정 표" loading="lazy"></figure></div></div><div class="st"><div class="sn">3</div><div class="sb"><h4>병동 규칙 확인하기</h4><p>위쪽 <b>조건</b> 탭에서 요일별 필요 인원, 나이트 규칙 등을 확인해요.</p><p>바꾸고 싶은 칸의 오른쪽 위 <b>수정</b>을 누르고 숫자를 고친 뒤 <b>확인</b>을 눌러요.</p><figure><img src="guide/g03.jpg" alt="조건 화면" loading="lazy"></figure></div></div><div class="st"><div class="sn">4</div><div class="sb"><h4>지난달 엑셀 근무표 가져오기</h4><p>이미 엑셀로 짠 달(예: 1월)이 있으면, 위쪽 ‹ 화살표로 그 달로 간 뒤 오른쪽 위 <b>표 모양 아이콘</b>을 누르고 <b>엑셀에서 가져오기</b>를 눌러요.</p><figure><img src="guide/g04.jpg" alt="엑셀 메뉴" loading="lazy"></figure></div></div><div class="st"><div class="sn">5</div><div class="sb"><h4>붙여넣고 적용하기</h4><p>엑셀에서 <b>이름부터 마지막 날짜까지</b> 모든 사람 줄을 복사해 붙여넣어요.</p><p>아래에서 <b>"이미 짠 근무표로"</b>를 고르고 <b>붙여넣기 적용</b>을 눌러요. 그러면 다음 달을 짤 때 지난달 마지막 근무에 이어서 짜요.</p><figure><img src="guide/g05.jpg" alt="붙여넣기 창" loading="lazy"></figure></div></div></section><section id="h2"><h3>매달 근무표 짜기</h3><div class="st"><div class="sn">1</div><div class="sb"><h4>원티드 오프·휴가 먼저 넣기</h4><p>근무표에서 그 사람의 그 날짜 칸을 눌러요. 아래에 버튼들이 나와요.</p><p><b>원티드 오프</b>나 <b>연차·생휴</b> 같은 휴가를 눌러요. 칸 오른쪽 위에 <b>보라색 삼각형</b>이 생기면 고정된 거예요. 자동으로 채워도 이 칸은 안 바뀌어요.</p><figure><img src="guide/g06.jpg" alt="칸을 누르고 원티드 오프 누르기" loading="lazy"></figure></div></div><div class="st"><div class="sn">2</div><div class="sb"><h4>자동으로 채우기</h4><p>왼쪽 위 <b>자동으로 채우기</b>를 눌러요. 몇 초 기다리면 나머지 칸이 다 채워져요.</p><p>두 달을 한 번에 짜려면 옆의 <b>▾</b>를 누르고 "다음 달까지 이어서 채우기"를 골라요.</p><figure><img src="guide/g07.jpg" alt="자동으로 채우기 버튼" loading="lazy"></figure></div></div><div class="st"><div class="sn">3</div><div class="sb"><h4>다 채워진 모습</h4><p>이렇게 데이(하늘색), 이브닝(노란색), 나이트(분홍색)가 채워져요. 맨 아래 숫자는 "실제 인원/필요 인원"이에요.</p><figure><img src="guide/g08.jpg" alt="채워진 근무표" loading="lazy"></figure></div></div><div class="st"><div class="sn">4</div><div class="sb"><h4>규칙에 맞는지 확인하기</h4><p>위쪽 <b>꼭 고칠 곳</b>이 <b>0</b>이면 규칙을 다 지킨 거예요.</p><p>숫자가 있으면 그걸 눌러요.</p><figure><img src="guide/g09.jpg" alt="꼭 고칠 곳" loading="lazy"></figure></div></div><div class="st"><div class="sn">5</div><div class="sb"><h4>고칠 곳 목록 보기</h4><p>오른쪽에 목록이 나와요. 한 줄을 누르면 그 칸으로 바로 가요. <b>빨간 테두리</b> 칸이 규칙에 어긋난 칸이에요. 다 보면 <b>닫기</b>를 눌러요.</p><figure><img src="guide/g10.jpg" alt="확인할 점 목록" loading="lazy"></figure></div></div></section><section id="h3"><h3>중간에 사정이 생겼을 때</h3><div class="st"><div class="sn">1</div><div class="sb"><h4>바뀐 근무 넣고 다시 맞추기</h4><p>사정이 생긴 사람의 그 날 칸을 누르고 연차·병가 같은 걸 넣어요.</p><p>그 칸을 누른 채로 아래 <b>"○일부터 최소로 다시 맞추기"</b>를 눌러요.</p><figure><img src="guide/g11.jpg" alt="최소로 다시 맞추기 버튼" loading="lazy"></figure></div></div><div class="st"><div class="sn">2</div><div class="sb"><h4>바뀐 칸 확인하기</h4><p>그 날 앞쪽은 하나도 안 바뀌어요. 뒤쪽에서 꼭 필요한 칸만 바뀌고, 바뀐 칸은 <b>보라 점선</b>으로 보여요.</p><p>위쪽 보라색 글씨에 누가 몇 칸 바뀌었는지 나와요. 간호사분들께 알릴 때 보세요.</p><figure><img src="guide/g12.jpg" alt="바뀐 칸 표시" loading="lazy"></figure></div></div><div class="st"><div class="sn">3</div><div class="sb"><h4>몇 명만 다시 짜기</h4><p>근무표 왼쪽 <b>이름</b>을 누르면 그 사람이 선택돼요. 여러 명 눌러도 돼요.</p><p>위에 나오는 <b>이 사람들만 다시 채우기</b>를 누르면 그 사람들만 새로 짜요. <b>전부 고정</b>을 누르면 그 사람들 근무가 그대로 잠겨요.</p><figure><img src="guide/g13.jpg" alt="이름 선택" loading="lazy"></figure></div></div></section><section id="h4"><h3>퇴사·공휴일</h3><div class="st"><div class="sn">1</div><div class="sb"><h4>퇴사 처리하기</h4><p>마지막으로 일한 날의 <b>다음 날</b> 칸을 누르고, 아래 휴가 묶음 끝의 <b>퇴사</b>를 눌러요.</p><p>그날부터 그달 끝까지 "퇴사"로 채워지고, <b>다음 달부터는 근무표와 명단에서 빠져요.</b> 잘못 눌렀으면 퇴사 칸을 누르고 <b>지우기</b>를 누르면 취소돼요.</p><p>빠진 사람은 간호사 탭 아래 <b>▸ 이전 명단</b>에서 볼 수 있고, 복직하면 <b>다시 넣기</b>를 누르면 돼요.</p><figure><img src="guide/g14.jpg" alt="퇴사 버튼" loading="lazy"></figure></div></div><div class="st"><div class="sn">2</div><div class="sb"><h4>공휴일 넣고 빼기</h4><p>공휴일은 저절로 들어가 있어요. 바꾸려면 근무표 위쪽 <b>날짜</b>를 눌러요.</p><p>아래 창에서 <b>공휴일로 넣기</b> 또는 <b>공휴일에서 빼기</b>를 눌러요. 병원 개원기념일처럼 따로 쉬는 날도 이렇게 넣어요.</p><figure><img src="guide/g15.jpg" alt="공휴일 창" loading="lazy"></figure></div></div></section><section id="h5"><h3>인쇄·되돌리기·백업</h3><div class="st"><div class="sn">1</div><div class="sb"><h4>오른쪽 위 아이콘들</h4><p>왼쪽부터 <b>되돌리기</b>(바로 전으로), <b>다시 실행</b>, <b>버전·백업</b>(시계), <b>인쇄</b>(프린터), <b>엑셀</b>(표)이에요.</p><ul><li><b>인쇄</b>를 누르면 파일이 저장돼요. 그 파일을 열면 바로 인쇄 창이 떠요.</li><li><b>엑셀</b>을 누르고 "엑셀 파일로 내보내기"를 누르면 엑셀 파일이 저장돼요.</li></ul><figure><img src="guide/g16.jpg" alt="오른쪽 위 아이콘" loading="lazy"></figure></div></div><div class="st"><div class="sn">2</div><div class="sb"><h4>예전으로 돌아가기·백업하기</h4><p><b>시계 아이콘</b>을 누르면 이 창이 떠요.</p><ul><li>위쪽 목록: 자동으로 채우기 같은 큰 작업 바로 전 모습이 저절로 남아 있어요. <b>되돌리기</b>를 두 번 누르면 그때로 돌아가요.</li><li>근무표를 확정하면 이름을 적고 <b>지금 버전 저장</b>을 눌러 두세요.</li><li><b>백업 파일 저장</b>: 한 달에 한 번쯤 눌러서 파일을 보관하세요.</li><li><b>백업 불러오기</b>: 다른 컴퓨터로 옮길 때, 저장해 둔 파일을 골라요.</li></ul><figure><img src="guide/g17.jpg" alt="버전·백업 창" loading="lazy"></figure></div></div><div class="st"><div class="sn">3</div><div class="sb"><h4>다른 달 보기</h4><p>위쪽 <b>‹ ›</b> 화살표로 한 달씩 넘기거나, <b>"2027년 2월 ▾"</b> 글자를 눌러 원하는 달을 바로 골라요. 점이 찍힌 달은 근무가 들어 있는 달이에요.</p><figure><img src="guide/g18.jpg" alt="달 고르기" loading="lazy"></figure></div></div></section><section id="h6"><h3>꼭 알아 두세요</h3>
+ <div class="faq"><b>다른 컴퓨터나 휴대폰에서 열면 내용이 없어요.</b><p>입력한 내용은 지금 쓰는 컴퓨터의 크롬 안에만 저장돼요. 늘 같은 컴퓨터, 같은 크롬으로 여세요. 옮길 때는 백업 파일을 쓰세요.</p></div>
+ <div class="faq"><b>크롬 "인터넷 사용 기록 삭제"를 할 때 조심하세요.</b><p>"쿠키 및 기타 사이트 데이터"를 지우면 근무표가 사라질 수 있어요. 지우기 전에 꼭 백업 파일을 저장하세요.</p></div>
+ <div class="faq"><b>잘못 눌러서 다 바뀌었어요.</b><p>당황하지 말고 시계 아이콘을 눌러 바뀌기 전 버전의 <b>되돌리기</b>를 누르세요.</p></div>
+ <div class="faq"><b>꼭 고칠 곳이 계속 남아요.</b><p>사람이 모자라거나 원티드가 한 날에 몰리면 규칙을 다 지킬 수 없어요. 목록을 눌러 그 칸을 직접 고치거나, 조건 탭에서 필요 인원을 조정하세요.</p></div>
+</section></div>
 </div></div>
 <div class="mbg" id="mVer" hidden><div class="mdl" role="dialog" aria-label="버전·백업">
  <div class="mh"><h2>버전·백업</h2><button class="mini" data-close>닫기</button></div>
