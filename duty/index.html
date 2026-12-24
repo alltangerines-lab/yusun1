@@ -232,6 +232,9 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .g thead th.dh{cursor:pointer}.g thead th.dh:hover{background:var(--accent-soft)}
 #pop{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--surface);border-top:2px solid var(--accent);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 #pop .in{max-width:520px;margin:0 auto}
+#tip{position:fixed;z-index:45;pointer-events:none;background:var(--fg);color:var(--surface);font-size:12.5px;font-weight:600;padding:4px 9px;border-radius:7px;white-space:nowrap;box-shadow:0 4px 14px #0000003a}
+.g tr.hot .nm,.g tr.hot .nmr{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.g thead th.hot{background:var(--accent-soft)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--surface);padding:9px 16px;border-radius:8px;font-size:13px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}
 #toast.on{opacity:1}
 @media(max-width:600px){.mnav strong{min-width:90px}.brand span{display:none}}
@@ -403,6 +406,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
  <div class="row"><label>데이<input type="number" id="pD" min="0" max="20"></label><label>이브닝<input type="number" id="pE" min="0" max="20"></label><label>나이트<input type="number" id="pN" min="0" max="20"></label></div>
  <div class="row"><button class="pri" id="popOk">이 날짜만 적용</button><button id="popRs">요일 기본값으로</button><button id="popX">닫기</button></div>
 </div></div>
+<div id="tip" hidden></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -688,6 +692,7 @@ function renderGrid(){
   if(nDays.length)h+=`<td colspan="7" class="ctxf"></td>`;
   h+=`<th class="nmr">${x} 인원</th><td colspan="6"></td></tr>`}
  $('#grid').innerHTML=h+'</tfoot>';
+ window.__hotSel&&setTimeout(window.__hotSel,0);
  const bad=rep.filter(r=>r.t==='bad'),warn=rep.filter(r=>r.t==='warn');
  const wb=rep.filter(r=>r.m==='원티드 오프를 못 지킴').length;
  const nf=m.solv.map((_,k)=>k).filter(k=>m.nFair[k]).map(k=>m.NC[k]);
@@ -908,6 +913,14 @@ $('#sClr').addEventListener('click',()=>{const o=pkSet();snap();S.staff.forEach(
 $('#sLock').addEventListener('click',()=>{const o=pkSet();snap();S.staff.forEach(s=>{if(!o.has(s.id))return;const cs=C(s),lk=Lk(s);cs.forEach((c,d)=>lk[d]=lk[d]==='w'?'w':!!c)});commit();toast('선택한 사람 근무를 고정했어요')});
 $('#sUnl').addEventListener('click',()=>{const o=pkSet();snap();S.staff.forEach(s=>{if(!o.has(s.id))return;const lk=Lk(s);lk.fill(false)});commit()});
 $('#sOff').addEventListener('click',()=>{picked.clear();renderGrid()});
+{let hr=null,hc=null;const clearHot=()=>{if(hr)hr.classList.remove('hot');if(hc)hc.classList.remove('hot');hr=hc=null};
+ const hot=(i,d)=>{clearHot();const tr=$(`#grid tbody tr:nth-child(${+i+1})`);if(tr){hr=tr;tr.classList.add('hot')}const th=$(`#grid thead th[data-hd="${+d+1}"]`);if(th){hc=th;th.classList.add('hot')}};
+ $('#grid').addEventListener('mousemove',e=>{const c=e.target.closest('td.c[data-i]');const t=$('#tip');
+  if(!c){t.hidden=true;if(sel)hot(sel.i,sel.d);else clearHot();return}
+  const s=S.staff[+c.dataset.i],d=+c.dataset.d+1;t.textContent=`${s.name} · ${d}일(${DOW[dw(S.year,S.month,d)]})${holName(d)?' · '+holName(d):''}`;t.hidden=false;
+  const x=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8),y=e.clientY-34<70?e.clientY+18:e.clientY-34;t.style.left=x+'px';t.style.top=y+'px';hot(c.dataset.i,c.dataset.d)});
+ $('#grid').addEventListener('mouseleave',()=>{$('#tip').hidden=true;if(sel)hot(sel.i,sel.d);else clearHot()});
+ window.__hotSel=()=>{if(sel)hot(sel.i,sel.d);else clearHot()};}
 $('#grid').addEventListener('click',e=>{
  const hd=e.target.closest('th[data-hd]');if(hd){openHol(+hd.dataset.hd);return}
  const p=e.target.closest('td[data-pick]');if(p){const id=p.dataset.pick;picked.has(id)?picked.delete(id):picked.add(id);renderGrid();return}
