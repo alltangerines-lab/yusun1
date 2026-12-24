@@ -717,6 +717,7 @@ function applyRoute(r){
   try { placeGmemo(); mgHost(); } catch (e){}
   $('#v-grade').hidden = space !== 'grade'; $('#v-me').hidden = space !== 'me';
   $('#sw-grade').setAttribute('aria-pressed', space === 'grade'); $('#sw-me').setAttribute('aria-pressed', space === 'me');
+  try { if (!gColsWant()) gColsRestore(); } catch (e){}
   $$('#v-grade .pg').forEach(el => { el.hidden = !el.classList.contains('pg-' + page); });
   placeTabCard();
   renderStrip(); renderPageHead();
@@ -1120,7 +1121,7 @@ function renderLinks(){
     const ok = /^https?:\/\//i.test(l.url || ''), lk = lkKind(l);
     return `<div class="li ${bulk && LKB.sel.has(l.id) ? 'picked' : ''}">${bulk ? `<input type="checkbox" class="lkb-ck" data-lkbsel="${esc(l.id)}" ${LKB.sel.has(l.id) ? 'checked' : ''} aria-label="${esc(l.title || '')} 고르기">` : ''}<div class="main">
       ${ok && lk === 'link' ? `<a class="title" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" style="color:var(--accent)">${isYT(l.url) ? '<span class=\"yt-ico\" title=\"유튜브 영상\" aria-label=\"유튜브\"></span>' : ''}${esc(l.title || l.url)}</a>` : `<button type="button" class="title linkbtn" data-lk="${esc(l.id)}" style="color:var(--accent);text-align:left">${LK_LBL[lk] ? `<small class="chip">${LK_LBL[lk]}</small> ` : ''}${esc(l.title || LK_LBL[lk])}</button>`}
-      <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `${unitTag(l)}<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}</div>
+      <div class="meta" style="overflow-wrap:anywhere">${onPage && S.canWrite ? `${unitTag(l)}<select class="lsubj" data-link-subj="${l.id}" aria-label="과목 바꾸기">${SUBJ.map(([k, n]) => `<option value="${k}" ${subjOf(l) === k ? 'selected' : ''}>${n}</option>`).join('')}</select>` : `<span class="chip">${subjName(subjOf(l))}</span>`}${esc(lkSub(l).slice(0, 60))}${lkCpBtn(l)}</div>
     </div>${S.canWrite ? `<div class="acts">${IC_X(`data-act="link-del" data-id="${l.id}"`, armed)}</div>` : ''}</div>`;
   }).join('') : bulk && LKB.noUnit ? '<p class="empty">단원 없는 자료가 없어요.</p>' : `<p class="empty">${cur === 'all' ? '자주 여는 자료 사이트나 영상 링크를 모아 두세요.' : subjName(cur) + ' 자료가 아직 없어요. 아래 "+ 링크 추가"에서 과목을 ' + subjName(cur) + '(으)로 골라 넣어 주세요.'}</p>`);
 }
@@ -1210,7 +1211,7 @@ function renderUnits(subj, list){
     return `<button type="button" class="un-nav-it ${UN.sel === gi ? 'on' : ''} ${gi === 0 ? 'any' : ''}" data-unsel="${gi}" aria-current="${UN.sel === gi}"><span class="un-n">${sp.num || (gi === 0 ? '·' : '•')}</span><span class="t">${esc(sp.nm)}</span>${n ? `<span class="c">${n}</span>` : ''}</button>`; }).join('');
   const [skey, sname] = groups[UN.sel], ls = rowLinks(skey), ssp = UN.sel === 0 ? {num:'', nm:sname} : split(sname);
   const body = `<div class="un-pane-h">${ssp.num ? `<span class="un-n">${ssp.num}</span>` : ''}<h3>${esc(ssp.nm)}</h3><span class="hint">자료 ${ls.length}개</span></div>
-    <div class="un-items">${ls.map(l => `<div class="un-li">${linkChip(l)}<span class="hint un-url">${esc(lkSub(l))}</span><span class="grow"></span>${can ? `<select class="lsubj" data-unmove="${l.id}" aria-label="단원 옮기기"><option value="">단원 무관</option>${units.map(u => `<option value="${esc(u)}" ${keyOf(l) === u ? 'selected' : ''}>${esc(u.replace(/^\s*\d+\s*[.)]\s*/, ''))}</option>`).join('')}</select>${IC_X(`data-act="link-del" data-id="${l.id}"`, S.armed === 'link:' + l.id)}` : ''}</div>`).join('') || '<p class="hint" style="margin:6px 2px">아직 자료가 없어요. 아래에 넣어 주세요.</p>'}</div>
+    <div class="un-items">${ls.map(l => `<div class="un-li">${linkChip(l)}<span class="hint un-url">${esc(lkSub(l))}</span>${lkCpBtn(l)}<span class="grow"></span>${can ? `<select class="lsubj" data-unmove="${l.id}" aria-label="단원 옮기기"><option value="">단원 무관</option>${units.map(u => `<option value="${esc(u)}" ${keyOf(l) === u ? 'selected' : ''}>${esc(u.replace(/^\s*\d+\s*[.)]\s*/, ''))}</option>`).join('')}</select>${IC_X(`data-act="link-del" data-id="${l.id}"`, S.armed === 'link:' + l.id)}` : ''}</div>`).join('') || '<p class="hint" style="margin:6px 2px">아직 자료가 없어요. 아래에 넣어 주세요.</p>'}</div>
     ${can ? `<form class="un-add" data-unadd="${esc(skey)}"><input type="text" placeholder="자료 이름" aria-label="자료 이름"><textarea rows="1" placeholder="https:// 주소 또는 줄글" aria-label="주소나 글"></textarea><button type="button" class="btn small" data-lkpic title="사진 올리기">사진</button><button type="button" class="btn small" data-lkfile title="파일 올리기 (3MB까지)">파일</button><button type="submit" class="btn small primary">넣기</button></form>` : ''}`;
   let h = `<div class="un-split"><nav class="un-nav" aria-label="단원">${nav}</nav><section class="un-pane">${body}</section></div>`;
   const other = list.filter(l => keyOf(l) === '__other');
@@ -1379,6 +1380,8 @@ const isYT = u => /^https?:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|youtube-nocook
 const lkKind = l => (l.files || []).length ? 'file' : (l.imgs || []).length ? 'img' : (!l.url && l.body) ? 'text' : 'link';
 const LK_LBL = {link:'', text:'글', img:'사진', file:'파일'};
 function lkSub(l){ const k = lkKind(l); return k === 'link' ? (l.url || '').replace(/^https?:\/\//, '') : k === 'text' ? (l.body || '').replace(/\s+/g, ' ') : k === 'img' ? `사진 ${(l.imgs || []).length}장` : (l.files || []).map(f => f.name).join(', '); }
+const lkCpBtn = l => lkKind(l) === 'link' && /^https?:\/\//i.test(l.url || '') ? `<button type="button" class="lk-cp" data-lkcp="${esc(l.id)}" title="주소 복사" aria-label="${esc(l.title || '')} 주소 복사">주소 복사</button>` : '';
+document.addEventListener('click', e => { const b = e.target.closest('[data-lkcp]'); if (!b) return; e.preventDefault(); e.stopPropagation(); const l = S.links.find(x => x.id === b.dataset.lkcp); if (l) lkCopy(l.url, null); }, true);
 function lkChip(l){
   const k = lkKind(l), ok = /^https?:\/\//i.test(l.url || ''), inner = `<i></i>${k === 'link' && isYT(l.url) ? '<span class="yt-ico" title="유튜브 영상" aria-label="유튜브"></span>' : ''}${LK_LBL[k] ? `<em class="lk-k">${LK_LBL[k]}</em>` : ''}${esc(l.title || l.url || LK_LBL[k])}`;
   return k === 'link' && ok ? `<a class="un-chip" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" data-lk="${esc(l.id)}" title="${esc(l.url)}">${inner}</a>` : `<button type="button" class="un-chip k-${k}" data-lk="${esc(l.id)}">${inner}</button>`;
@@ -1667,7 +1670,8 @@ let mgSlot = null;
 const GCOL = {slots:new Map()};
 function gColsWant(){ return S.space === 'grade' && S.page === 'main' && window.matchMedia('(min-width:1400px)').matches; }
 function gColsRestore(){
-  GCOL.slots.forEach((slot, el) => { if (slot.parentNode) slot.parentNode.insertBefore(el, slot.nextSibling); });
+  GCOL.slots.forEach((slot, el) => { if (slot.parentNode){ slot.parentNode.insertBefore(el, slot.nextSibling); slot.remove(); } });
+  GCOL.slots.clear();
   ['g-lcol', 'g-rcol'].forEach(id => { const w = document.getElementById(id); if (w) w.remove(); });
 }
 function gCols(){
@@ -5078,6 +5082,8 @@ const APP_VERSION = '2.37';
 const CHANGELOG = [
   ['2.37', '12월 23일', [
     '학년 공간(넓은 화면): 왼쪽(오늘·넣기·우리 학년)과 오른쪽(참고사항·공지) 칸이 따로 움직여요. 왼쪽 일정이 길어져도 공지가 밀려 내려가지 않아요.',
+    '수업자료: 링크 주소 옆에 [주소 복사] 버튼이 생겼어요. 크롬 말고 다른 브라우저에 붙여 넣을 때 써요.',
+    '학년 공간: 다른 탭(수업자료 등)으로 갈 때 오늘 화면 칸이 따라오던 문제를 막았어요.',
   ]],
   ['2.36', '12월 21일', [
     '전담 수업일지(한 주 보기): 반 옆 ⇄를 누르고 다른 칸을 누르면 이번 주만 그 시간으로 옮겨요(수업이 있으면 서로 바꿔요). [되돌리기]로 바로 되돌려요.',
