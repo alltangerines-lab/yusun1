@@ -644,7 +644,7 @@ function renderPick(){const y=pickY;$('#mPick').innerHTML=`<div class="yh"><butt
 function renderGrid(){
  const n=nd(),{m,rep,flag}=analyze();
  const [py,pm]=addM(S.year,S.month,-1),[ny,nm2]=addM(S.year,S.month,1),po=S.months[key(py,pm)],no=S.months[key(ny,nm2)],pn=dim(py,pm);
- const pDays=ctx?Array.from({length:7},(_,j)=>pn-6+j):[],nDays=ctx&&no?Array.from({length:7},(_,j)=>j+1):[];
+ const pDays=ctx?Array.from({length:7},(_,j)=>pn-6+j):[],nDays=ctx?Array.from({length:7},(_,j)=>j+1):[];
  const ctxTh=(y,mm,o,d,first)=>{const w=dw(y,mm,d),hl=(o?o.hol:holAuto(y,mm).list).some(x=>x.d===d);return `<th class="ctx ${hl?'hol':w===0||w===6?'we':''} ${first?'mb':''}" title="${mm}월 ${d}일"><b>${mm}/${d}</b>${DOW[w]}</th>`};
  const ctxTd=(v,first,lastP)=>`<td class="c ctx ${cellClass(v)} ${first?'mb':''} ${lastP?'me':''}">${esc(v)}</td>`;
  let h='<thead><tr><th class="nm">이름</th>';
@@ -661,7 +661,7 @@ function renderGrid(){
   for(let d=0;d<n;d++){const c=cs[d]||'',k=cls(c);if(st[k]!=null&&k!=='O')st[k]++;if(kind(c)==='off')st.O++;if(isOffDay(d+1)&&'DEN'.includes(k)&&k!=='?')st.we++;
    const f=flag[i+','+d]||'',isSel=sel&&sel.i===i&&sel.d===d;
    h+=`<td class="c ${cellClass(c)} ${lk[d]&&c?'lk':''} ${lk[d]==='w'&&'DEN'.includes(cls(c))&&c?'wb':''} ${f} ${isSel?'sel':''} ${d===0&&ctx?'mb':''} ${chg.has(key(S.year,S.month)+'|'+s.id+'|'+d)?'chg':''}" data-i="${i}" data-d="${d}">${esc(c)}</td>`}
-  nDays.forEach((d,j)=>h+=ctxTd(((no.cells[s.id]||[])[d-1])||'',j===0));
+  nDays.forEach((d,j)=>h+=ctxTd((((no&&no.cells[s.id])||[])[d-1])||'',j===0));
   h+=`<td class="nmr">${esc(s.name)}</td>`;
   h+=`<td class="st">${st.D}</td><td class="st">${st.E}</td><td class="st">${st.N}</td><td class="st">${st.O}</td><td class="st">${st.we}</td><td class="st" style="${(leaveLeft(s)??0)<0?'color:var(--bad);font-weight:700':''}">${lvTxt(s)}</td></tr>`;
  });
