@@ -214,7 +214,15 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 #pal{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 -6px 20px #0000000f}
 #pal .in{max-width:1920px;margin:0 auto}
 #pal .t{font-size:13px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px;align-items:center}
-#pal .bs{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px}
+#pal .bs{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+#pal .pg{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+#pal .pl{font-size:11px;color:var(--muted);margin-right:2px}
+#pal .pa{margin-left:auto}
+#pal .bs button.kO{background:var(--surface-2);color:var(--fg);border-color:var(--line)}
+#pal .bs button.kL{background:var(--L);color:var(--Lt);border-color:transparent}
+#pal .bs button.kS{background:var(--surface);color:var(--fg);border-color:var(--line)}
+#pal .bs button.kX{background:var(--surface-2);color:var(--muted)}
+@media(max-width:700px){#pal .pa{margin-left:0}}
 #pal .bs button{flex:none;min-width:42px}
 #pal .bs button[data-v=D]{background:var(--D);color:var(--Dt);border-color:transparent}#pal .bs button[data-v=E]{background:var(--E);color:var(--Et);border-color:transparent}#pal .bs button[data-v=N]{background:var(--N);color:var(--Nt);border-color:transparent}
 #pal .bs button.wo{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -700,8 +708,12 @@ function renderPal(){
  const s=S.staff[sel.i];if(!s){sel=null;p.hidden=true;return}
  p.hidden=false;const d=sel.d+1,lk=Lk(s),cs=C(s);
  $('#palT').textContent=`${s.name} · ${S.month}월 ${d}일(${DOW[dw(S.year,S.month,d)]})${lk[sel.d]==='w'?(cs[sel.d]==='W'?' · 원티드 오프':' · 원티드 오프였지만 근무로 바뀜'):lk[sel.d]&&cs[sel.d]?' · 고정됨':''}`;
- const codes=S.codes.map(x=>x.c).filter(c=>c!=='W');
- $('#palB').innerHTML=`<button class="wo" data-v="W">원티드 오프</button><button data-v="D">D</button><button data-v="E">E</button><button data-v="N">N</button>`+codes.map(c=>`<button data-v="${esc(c)}">${esc(c)}</button>`).join('')+`<button data-act="replan" class="pri">${d}일부터 최소로 다시 맞추기</button><button data-act="lock">${lk[sel.d]?'고정 풀기':'고정'}</button><button data-act="clear">지우기</button>`;
+ const by=k=>S.codes.filter(x=>x.k===k&&x.c!=='W').map(x=>x.c),bt=(c,cl)=>`<button class="${cl}" data-v="${esc(c)}">${esc(c)}</button>`;
+ const grp=(lab,items)=>items?`<div class="pg"><span class="pl">${lab}</span>${items}</div>`:'';
+ $('#palB').innerHTML=grp('근무',['D','E','N'].map(c=>bt(c,'k'+c)).join('')+by('work').map(c=>bt(c,'kS')).join(''))
+  +grp('오프','<button class="wo" data-v="W">원티드 오프</button>'+by('off').map(c=>bt(c,'kO')).join(''))
+  +grp('휴가',by('leave').map(c=>bt(c,'kL')).join('')+by('gone').map(c=>bt(c,'kX')).join(''))
+  +`<div class="pg pa"><button data-act="replan" class="pri">${d}일부터 최소로 다시 맞추기</button><button data-act="lock">${lk[sel.d]?'고정 풀기':'고정'}</button><button data-act="clear">지우기</button></div>`;
 }
 function setCell(i,d,v,lock){snap();const s=S.staff[i];C(s)[d]=v;Lk(s)[d]=lock&&v?(v==='W'?'w':true):false;commit()}
 function select(i,d){sel={i,d};renderGrid();renderPal();const c=$(`#grid td[data-i="${i}"][data-d="${d}"]`);c&&c.scrollIntoView({block:'nearest',inline:'nearest'})}
