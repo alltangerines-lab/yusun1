@@ -39,7 +39,20 @@ input[type=checkbox],input[type=radio]{width:16px;height:16px;min-height:0;accen
 .brand b{font-size:17px;display:block;line-height:1.2}
 .brand span{font-size:12px;opacity:.85}
 .mnav{display:flex;align-items:center;gap:4px;margin-right:auto;margin-left:8px}
-.mnav strong{font-size:15px;min-width:110px;text-align:center}
+.mnav{position:relative}
+.mnav .mlab{font-size:15px;font-weight:700;min-width:120px;border:0;background:transparent;color:var(--accent-ink)}
+.mnav .mlab::after{content:" ▾";font-size:11px;opacity:.8}
+.mpick{position:absolute;top:calc(100% + 8px);left:0;z-index:40;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #0000003a;padding:10px;width:270px}
+.mpick .yh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mpick .yh b{font-size:15px}
+.top .mpick button{color:var(--fg);border-color:var(--line);background:var(--surface)}
+.top .mpick button:hover{background:var(--surface-2)}
+.mpick .mg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mpick .mg button{position:relative;min-height:38px}
+.top .mpick .mg button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.mpick .mg button.has::after{content:"";position:absolute;bottom:4px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+.mpick .mg button.on.has::after{background:var(--accent-ink)}
+.mpick .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
 .top button{background:transparent;border-color:color-mix(in srgb,var(--accent-ink) 40%,transparent);color:var(--accent-ink)}
 .top button:hover{background:color-mix(in srgb,var(--accent-ink) 14%,transparent)}
 nav.switch{display:flex;background:color-mix(in srgb,var(--accent-ink) 16%,transparent);border-radius:999px;padding:3px}
@@ -48,7 +61,8 @@ nav.switch button[aria-selected=true]{background:var(--accent-ink);color:var(--a
 .bar{height:3px;background:transparent;display:none}
 .bar i{display:block;height:100%;width:0;background:var(--accent-ink);transition:width .2s}
 
-main{padding:16px 0 120px}
+main{padding:14px 0 16px}
+body.palOn main{padding-bottom:120px}
 .card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);margin-bottom:14px}
 .panel{padding:14px 16px}
 .panel h2{font-size:15px;margin-bottom:2px}
@@ -134,7 +148,15 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 #reqT td input{width:54px;text-align:center}
 #reqT th{text-align:center}
 #srT th,#reqT th{white-space:nowrap}
-@media(min-width:900px){#t-rule{column-count:2;column-gap:14px}#t-rule>.panel{break-inside:avoid;display:inline-block;width:100%;vertical-align:top}#t-io textarea{min-height:90px}}
+@media(min-width:900px){#t-rule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}}
+.rcol{display:flex;flex-direction:column;gap:12px;margin-bottom:12px}
+#t-rule .panel{padding:10px 14px;margin:0}
+#t-rule .note{margin:1px 0 5px;font-size:12px}
+#t-rule input:not([type=checkbox]):not([type=radio]),#t-rule select{min-height:29px;padding:3px 7px}
+#t-rule .panel td{padding:1px 3px}#t-rule .panel th{padding:2px 4px}
+#t-rule .row{margin:5px 0}
+#t-rule .codes{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:5px}
+#t-rule .cc{padding:2px 5px}#t-rule .cc select{min-height:26px}
 .g td.st{width:34px}
 @media(min-width:1400px){table.g{font-size:12.5px}.g td.c{height:29px}.g thead th{min-width:34px}.g .nm{min-width:108px;font-size:13px}}
 .verl{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:340px;overflow-y:auto}
@@ -196,7 +218,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
    <img src="mascot.png" alt="" width="47" height="46">
    <div><b>한양대 소아과 근무표</b><span>병동 3교대 번표</span></div>
   </div>
-  <div class="mnav"><button id="mPrev" aria-label="이전 달">‹</button><strong id="mLab"></strong><button id="mNext" aria-label="다음 달">›</button></div>
+  <div class="mnav"><button id="mPrev" aria-label="이전 달">‹</button><button id="mLab" class="mlab" aria-haspopup="dialog" title="달 고르기"></button><div id="mPick" class="mpick" hidden></div><button id="mNext" aria-label="다음 달">›</button></div>
   <nav class="switch" role="tablist">
    <button data-tab="grid" aria-selected="true">근무표</button>
    <button data-tab="staff">간호사</button>
@@ -596,6 +618,9 @@ const genLabel=()=>'자동으로 채우기';
 /* ---------- 근무표 화면 ---------- */
 function cellClass(c){const k=cls(c);if(k==='?')return '';if(k==='X')return 'X';if(k==='O')return kind(c)==='off'?'O W':'L';return k}
 function renderMonths(){$('#mLab').textContent=`${S.year}년 ${S.month}월`}
+let pickY=null;
+function hasData(y,m){const o=S.months[key(y,m)];return !!o&&Object.values(o.cells).some(a=>a&&a.some(Boolean))}
+function renderPick(){const y=pickY;$('#mPick').innerHTML=`<div class="yh"><button class="mini" data-py="-1" aria-label="이전 해">‹</button><b>${y}년</b><button class="mini" data-py="1" aria-label="다음 해">›</button></div><div class="mg">${Array.from({length:12},(_,i)=>{const m=i+1;return `<button data-pm="${m}" class="${y===S.year&&m===S.month?'on':''} ${hasData(y,m)?'has':''}">${m}월</button>`}).join('')}</div><div class="ft"><span>점: 근무가 들어 있는 달</span><button class="mini" data-pt="1">이번 달</button></div>`}
 function renderGrid(){
  const n=nd(),{m,rep,flag}=analyze();
  const [py,pm]=addM(S.year,S.month,-1),[ny,nm2]=addM(S.year,S.month,1),po=S.months[key(py,pm)],no=S.months[key(ny,nm2)],pn=dim(py,pm);
@@ -807,11 +832,18 @@ function start(data){
  let x=data&&data.staff?data:null;
  if(!x){try{x=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}}
  S=migrate(x);mo();
+ {const tr=$('#t-rule'),ps=[...tr.querySelectorAll(':scope>.panel')];if(ps.length===6){const L=document.createElement('div'),Rr=document.createElement('div');L.className=Rr.className='rcol';[0,1,3,4].forEach(i=>L.append(ps[i]));[2,5].forEach(i=>Rr.append(ps[i]));tr.append(L,Rr)}}
  render();
 }
 
 /* events */
 $('nav.switch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||(b.dataset.tab!==tab&&editGuard()))return;tab=b.dataset.tab;render()});
+$('#mLab').addEventListener('click',e=>{e.stopPropagation();const p=$('#mPick');if(!p.hidden){p.hidden=true;return}if(editGuard())return;pickY=S.year;renderPick();p.hidden=false});
+$('#mPick').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.py){pickY+=+b.dataset.py;renderPick();return}
+ if(b.dataset.pm){$('#mPick').hidden=true;goMonth(pickY,+b.dataset.pm);return}
+ if(b.dataset.pt){const t=new Date();$('#mPick').hidden=true;goMonth(t.getFullYear(),t.getMonth()+1)}});
+document.addEventListener('click',()=>{$('#mPick').hidden=true});
 $('#mPrev').addEventListener('click',()=>!editGuard()&&goMonth(...addM(S.year,S.month,-1)));$('#mNext').addEventListener('click',()=>!editGuard()&&goMonth(...addM(S.year,S.month,1)));
 $('#showInfo').addEventListener('change',renderGrid);
 $('#midB').addEventListener('click',()=>{if(sel)replan(sel.d);else toast('사정이 생긴 날의 칸을 먼저 누르고 고친 뒤, 아래 "○일부터 최소로 다시 맞추기"를 누르세요')});
