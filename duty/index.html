@@ -217,6 +217,9 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 #pal .bs button{flex:none;min-width:42px}
 #pal .bs button[data-v=D]{background:var(--D);color:var(--Dt);border-color:transparent}#pal .bs button[data-v=E]{background:var(--E);color:var(--Et);border-color:transparent}#pal .bs button[data-v=N]{background:var(--N);color:var(--Nt);border-color:transparent}
 #pal .bs button.wo{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#hpop{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--surface);border-top:2px solid var(--accent);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+#hpop .in{max-width:520px;margin:0 auto}
+.g thead th.dh{cursor:pointer}.g thead th.dh:hover{background:var(--accent-soft)}
 #pop{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--surface);border-top:2px solid var(--accent);padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
 #pop .in{max-width:520px;margin:0 auto}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:var(--surface);padding:9px 16px;border-radius:8px;font-size:13px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;max-width:92vw}
@@ -336,7 +339,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
   </div>
   <div class="panel">
    <h2>공휴일</h2>
-   <div class="row"><label>이번 달 공휴일 (자동으로 들어가요)<input id="hol" style="width:240px"></label><button class="mini" id="holRe">자동으로 다시 넣기</button></div>
+   <p class="note" style="margin-top:2px">근무표 위쪽 날짜를 누르면 그 날을 공휴일로 넣거나 뺄 수 있어요.</p><div class="row"><button class="mini" id="holRe">자동으로 다시 넣기</button></div>
    <p class="note" id="holList"></p>
   </div>
   <div class="panel">
@@ -355,6 +358,11 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
  <label class="ck" style="font-size:12px;color:var(--muted);padding:8px 14px 0"><input type="checkbox" id="showInfo"> 인원 많은 날도 보기</label>
  <div class="iss"><ul id="issues"></ul></div>
 </aside>
+<div id="hpop" hidden><div class="in">
+ <h3 id="hpT" style="font-size:17px;margin-bottom:6px"></h3>
+ <div class="row"><label>공휴일 이름<input id="hpN" placeholder="예: 병원 개원기념일" style="width:220px"></label></div>
+ <div class="row"><button class="pri" id="hpOn">공휴일로 넣기</button><button id="hpOff">공휴일에서 빼기</button><button id="hpX">닫기</button></div>
+</div></div>
 <div class="mbg" id="mVer" hidden><div class="mdl" role="dialog" aria-label="버전·백업">
  <div class="mh"><h2>버전·백업</h2><button class="mini" data-close>닫기</button></div>
  <div class="mb">
@@ -649,7 +657,7 @@ function renderGrid(){
  const ctxTd=(v,first,lastP)=>`<td class="c ctx ${cellClass(v)} ${first?'mb':''} ${lastP?'me':''}">${esc(v)}</td>`;
  let h='<thead><tr><th class="nm">이름</th>';
  pDays.forEach((d,j)=>h+=ctxTh(py,pm,po,d,j===0));
- for(let d=1;d<=n;d++){const w=dw(S.year,S.month,d);h+=`<th class="${isHol(d)?'hol':w===0||w===6?'we':''} ${d===1&&ctx?'mb':''}" title="${esc(holName(d))}"><b>${d}</b>${DOW[w]}</th>`}
+ for(let d=1;d<=n;d++){const w=dw(S.year,S.month,d);h+=`<th class="${isHol(d)?'hol':w===0||w===6?'we':''} ${d===1&&ctx?'mb':''} dh" data-hd="${d}" title="${esc(holName(d)||'눌러서 공휴일 넣기')}"><b>${d}</b>${DOW[w]}</th>`}
  nDays.forEach((d,j)=>h+=ctxTh(ny,nm2,no,d,j===0));
  h+='<th class="nmr">이름</th><th>D</th><th>E</th><th>N</th><th>OFF</th><th>주말</th><th title="남은 휴가">잔휴</th></tr></thead><tbody>';
  const rl={'3':'','S':'상근','X':'제외'};
@@ -755,7 +763,7 @@ function renderRule(){
  const R=S.rules;['maxWork','workOff','weekOff','forbid','avoid','strength','leaveCodes'].forEach(k=>$('#r_'+k).value=R[k]??'');
  $('#r_weekLeave').checked=!!R.weekLeave;$('#r_wantMode').value=R.wantMode||'soft';
  $('#rlT').innerHTML=S.reqLeave.map((r,j)=>`<span class="chip">${esc(r.c)} ${r.n}개 <button class="mini" data-rl="${j}">빼기</button></span>`).join('')||'<span class="note">없음</span>';
- const o=mo();$('#hol').value=o.hol.map(h=>h.d).join(', ');
+ const o=mo();
  $('#holList').textContent=(o.hol.length?o.hol.map(h=>`${h.d}일 ${h.n}`).join(' · '):`${S.month}월은 공휴일이 없어요`)+(o.holExact?'':' (이 해는 양력 공휴일만 자동으로 들어가요. 설·추석은 직접 넣어 주세요)');
  const kl={off:'OFF로 셈',leave:'휴가',work:'기타 근무',gone:'근무 끝(퇴사)'};
  $('#codeT').innerHTML=S.codes.map((c,j)=>`<div class="cc"><b>${esc(c.c)}</b><select id="ck_${j}" data-j="${j}" aria-label="${esc(c.c)} 종류">${Object.entries(kl).map(([k,l])=>`<option value="${k}"${c.k===k?' selected':''}>${l}</option>`).join('')}</select>${c.c==='W'?'':`<button class="mini" data-cd="${j}" aria-label="${esc(c.c)} 삭제">×</button>`}</div>`).join('');
@@ -890,6 +898,7 @@ $('#sLock').addEventListener('click',()=>{const o=pkSet();snap();S.staff.forEach
 $('#sUnl').addEventListener('click',()=>{const o=pkSet();snap();S.staff.forEach(s=>{if(!o.has(s.id))return;const lk=Lk(s);lk.fill(false)});commit()});
 $('#sOff').addEventListener('click',()=>{picked.clear();renderGrid()});
 $('#grid').addEventListener('click',e=>{
+ const hd=e.target.closest('th[data-hd]');if(hd){openHol(+hd.dataset.hd);return}
  const p=e.target.closest('td[data-pick]');if(p){const id=p.dataset.pick;picked.has(id)?picked.delete(id):picked.add(id);renderGrid();return}
  const c=e.target.closest('td[data-d]');if(c&&c.dataset.i!=null){select(+c.dataset.i,+c.dataset.d);return}
  const f=e.target.closest('td[data-fd]');if(f){const d=+f.dataset.fd+1,r=reqFor(d);$('#pop').hidden=false;$('#pop').dataset.d=d;$('#popT').textContent=`${S.month}월 ${d}일 필요 인원`;$('#pD').value=r.D;$('#pE').value=r.E;$('#pN').value=r.N}
@@ -902,6 +911,10 @@ $('#palB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  else setCell(sel.i,sel.d,b.dataset.v,true)});
 $('#palX').addEventListener('click',()=>{sel=null;renderGrid();renderPal()});
 $('#popX').addEventListener('click',()=>$('#pop').hidden=true);
+const openHol=d=>{const o=mo(),hh=o.hol.find(x=>x.d===d);$('#hpop').dataset.d=d;$('#hpT').textContent=`${S.month}월 ${d}일(${DOW[dw(S.year,S.month,d)]})${hh?' · 지금 공휴일이에요':''}`;$('#hpN').value=hh?hh.n:'';$('#hpOn').textContent=hh?'이름 바꾸기':'공휴일로 넣기';$('#hpOff').hidden=!hh;$('#pop').hidden=true;$('#hpop').hidden=false};
+$('#hpX').addEventListener('click',()=>$('#hpop').hidden=true);
+$('#hpOn').addEventListener('click',()=>{const d=+$('#hpop').dataset.d,o=mo();snap();o.hol=o.hol.filter(x=>x.d!==d).concat({d,n:$('#hpN').value.trim()||'공휴일'}).sort((a,b)=>a.d-b.d);$('#hpop').hidden=true;commit();toast(`${d}일을 공휴일로 넣었어요`)});
+$('#hpOff').addEventListener('click',()=>{const d=+$('#hpop').dataset.d,o=mo();snap();o.hol=o.hol.filter(x=>x.d!==d);$('#hpop').hidden=true;commit();toast(`${d}일을 공휴일에서 뺐어요`)});
 $('#popOk').addEventListener('click',()=>{snap();mo().ovr[$('#pop').dataset.d]={D:+$('#pD').value||0,E:+$('#pE').value||0,N:+$('#pN').value||0};$('#pop').hidden=true;commit()});
 $('#popRs').addEventListener('click',()=>{snap();delete mo().ovr[$('#pop').dataset.d];$('#pop').hidden=true;commit()});
 document.addEventListener('keydown',e=>{
@@ -950,7 +963,6 @@ $('#addNo').addEventListener('click',()=>{addOpen=false;$('#names').value='';ren
 $('#reqT').addEventListener('change',e=>{const el=e.target;snap();S.req[el.dataset.k][el.dataset.x]=+el.value||0;S.sample=false;save()});
 $('#srT').addEventListener('change',e=>{const el=e.target;snap();const f=el.dataset.f;S.sr[el.dataset.x][f]=f==='noNew'?el.checked:(f==='newMax'&&el.value===''?'':+el.value||0);S.sample=false;save()});
 $('#ovr').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(!b)return;snap();delete mo().ovr[b.dataset.od];commit()});
-$('#hol').addEventListener('change',e=>{snap();const n=nd(),o=mo(),days=[...new Set(e.target.value.split(/[^\d]+/).map(Number).filter(d=>d>=1&&d<=n))].sort((a,b)=>a-b);o.hol=days.map(d=>({d,n:(o.hol.find(h=>h.d===d)||{}).n||'공휴일'}));commit()});
 $('#holRe').addEventListener('click',()=>{snap();const h=holAuto(S.year,S.month),o=mo();o.hol=h.list;o.holExact=h.exact;commit();toast('공휴일을 다시 넣었어요')});
 ['maxWork','workOff','weekOff','strength'].forEach(k=>$('#r_'+k).addEventListener('change',e=>{snap();S.rules[k]=+e.target.value||0;commit()}));
 ['forbid','avoid','leaveCodes'].forEach(k=>$('#r_'+k).addEventListener('change',e=>{snap();S.rules[k]=e.target.value;commit()}));
