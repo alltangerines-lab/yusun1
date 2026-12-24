@@ -310,6 +310,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
    </div>
    <div class="scroll"><table class="sheet" id="stf"></table></div>
    <div class="row" id="addRow"><button id="addS">한 명 추가</button></div>
+   <div id="pastP" style="margin-top:10px" hidden></div>
   </div>
  </section>
 
@@ -471,7 +472,10 @@ const isOffDay=d=>{const w=dw(S.year,S.month,d);return w===0||w===6||isHol(d)};
 const reqFor=d=>mo().ovr[d]||(isHol(d)?S.req.h:S.req[dw(S.year,S.month,d)]);
 const kind=c=>{if(!c)return '';if(c==='D'||c==='E'||c==='N')return c;const f=S.codes.find(x=>x.c===c);return f?f.k:'leave'};
 const cls=c=>{const k=kind(c);if(!k)return '?';if(k==='D'||k==='E'||k==='N')return k;return k==='work'?'S':k==='gone'?'X':'O'};
-const gone=s=>!!s.end&&s.end<=key(S.year,S.month)+'-01';
+const ended=s=>!!s.end&&s.end<=key(S.year,S.month)+'-01';
+const notYet=s=>!!s.start&&s.start>key(S.year,S.month);
+const gone=s=>ended(s)||notYet(s);
+const newP=n=>{const p=person(n);p.start=key(S.year,S.month);return p};
 const norm=t=>{t=String(t??'').trim();if(/^[dewno]$/i.test(t)){t=t.toUpperCase();return t==='O'?'W':t}return t};
 const numOr=(v,d)=>v!==''&&v!=null&&!isNaN(+v)?+v:d;
 const offTarget=s=>numOr(s.off,[...Array(nd())].filter((_,i)=>isOffDay(i+1)).length);
@@ -482,6 +486,12 @@ function prevCls(s){
 }
 const pats=str=>String(str||'').toUpperCase().replace(/W/g,'O').split(/[\s,]+/).filter(p=>/^[DENO]{2,}$/.test(p));
 const fmtPat=p=>p.split('').map(x=>x==='O'?'OFF':x).join('→');
+function removeFrom(s){const k=key(S.year,S.month);if(!s.end||s.end>k+'-01')s.end=k+'-01';if(s.start&&s.start>=k){S.staff=S.staff.filter(x=>x!==s);return}
+ Object.keys(S.months).forEach(m=>{if(m>=k){delete S.months[m].cells[s.id];delete S.months[m].lock[s.id]}})}
+function restoreP(s){s.end='';Object.values(S.months).forEach(o=>{const a=o.cells[s.id],l=o.lock[s.id];if(a)a.forEach((c,d)=>{if(kind(c)==='gone'){a[d]='';if(l)l[d]=false}})})}
+let pastOpen=false;
+function renderPast(){const ps=S.staff.filter(ended);const el=$('#pastP');if(!el)return;el.hidden=!ps.length;
+ el.innerHTML=`<button class="mini" id="pastT">${pastOpen?'▾':'▸'} 이전 명단 ${ps.length}명</button>`+(pastOpen?`<ul class="verl" style="margin-top:6px">${ps.map(s=>{const[y,m,d]=s.end.split('-').map(Number),last=new Date(y,m-1,d-1);return `<li><span class="lb"><b>${esc(s.name)}</b> <span style="color:var(--muted)">${d===1?`${m}월부터 명단에서 뺌`:`${m}/${d} 퇴사`} · ${last.getFullYear()}년 ${last.getMonth()+1}월까지 근무표에 있어요</span></span><button class="mini" data-rs="${s.id}">다시 넣기</button></li>`}).join('')}</ul>`:'')}
 function leaveLeft(s,upto=key(S.year,S.month)){if(s.leaveBase===''||s.leaveBase==null)return null;const codes=String(S.rules.leaveCodes||'연차').split(/[\s,]+/).filter(Boolean);let used=0;
  Object.keys(S.months).forEach(k=>{if(k<s.leaveFrom||k>upto)return;const a=S.months[k].cells[s.id]||[];used+=a.filter(c=>codes.includes(c)).length});return (+s.leaveBase)-used}
 const lvTxt=s=>{const v=leaveLeft(s);return v==null?'':String(v)};
@@ -737,7 +747,7 @@ function applyField(s,f,v){v=String(v??'').trim();
 }
 function renderStaff(){
  const auto=[...Array(nd())].filter((_,i)=>isOffDay(i+1)).length;
- $('#stfCnt').textContent=`${S.staff.length}명`;
+ $('#stfCnt').textContent=`${S.staff.filter(s=>!gone(s)).length}명`;renderPast();
  $('#stfP').classList.toggle('ed',stfEdit);
  $('#stfBar').innerHTML=stfEdit?'<span class="edtag">수정 중</span><button class="edb mini" data-se="no">취소</button><button class="edb pri mini" data-se="ok">확인</button>':`<button class="edb mini" data-se="add"${addOpen?' hidden':''}>명단 추가</button><button class="edb pri mini" data-se="go">명단 수정</button>`;
  $('#stfNote').textContent=stfEdit?'엑셀처럼 써요. 엑셀에서 이름 한 줄을 복사해 첫 칸에 붙여넣으면 아래로 쭉 채워져요. 왼쪽 체크로 여러 명을 고르면 한꺼번에 바꿀 수 있어요.':'';
@@ -746,12 +756,12 @@ function renderStaff(){
   const rl={'3':'3교대','S':'상근(주5일)','X':'제외'};
   $('#stf').className='sheet rot';
   $('#stf').innerHTML='<thead><tr><th>이름</th><th>구분</th><th>연차</th><th>가능 근무</th><th>OFF 목표</th><th>나이트 최대</th><th>남은 휴가</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th></tr></thead><tbody>'+
-   S.staff.map(s=>`<tr class="ro"><td class="nmc"><b>${esc(s.name)}</b>${s.end?` <span style="color:var(--bad);font-size:12px">${esc(s.end.slice(5).replace('-','/'))}부터 퇴사</span>`:''}</td><td data-l="구분">${rl[s.role]}${s.role==='S'&&s.cnt?' · 인원 포함':''}</td><td data-l="연차">${esc(s.lvl)}</td><td data-l="가능 근무">${['D','E','N'].filter(x=>s.sh[x]).join(' ')||'-'}</td><td data-l="OFF 목표">${s.off===''?`<span style="color:var(--muted)">자동 ${auto}</span>`:esc(s.off)}</td><td data-l="나이트 최대">${s.nMax===''?`<span style="color:var(--muted)">${S.sr.N.mMax||'-'}</span>`:esc(s.nMax)}</td><td data-l="남은 휴가" class="${leaveLeft(s)==null?'emp':''}">${leaveLeft(s)==null?'-':`<b style="${leaveLeft(s)<0?'color:var(--bad)':''}">${leaveLeft(s)}개</b>`}</td><td data-l="필수휴가 빼기" class="${s.skipReq?'':'emp'}">${esc(s.skipReq)||'-'}</td><td data-l="전달 마지막 근무" class="${s.prev?'':'emp'}">${esc(s.prev)||'-'}</td></tr>`).join('')+'</tbody>';
+   S.staff.filter(s=>!gone(s)).map(s=>`<tr class="ro"><td class="nmc"><b>${esc(s.name)}</b>${s.end?` <span style="color:var(--bad);font-size:12px">${esc(s.end.slice(5).replace('-','/'))}부터 퇴사</span>`:''}</td><td data-l="구분">${rl[s.role]}${s.role==='S'&&s.cnt?' · 인원 포함':''}</td><td data-l="연차">${esc(s.lvl)}</td><td data-l="가능 근무">${['D','E','N'].filter(x=>s.sh[x]).join(' ')||'-'}</td><td data-l="OFF 목표">${s.off===''?`<span style="color:var(--muted)">자동 ${auto}</span>`:esc(s.off)}</td><td data-l="나이트 최대">${s.nMax===''?`<span style="color:var(--muted)">${S.sr.N.mMax||'-'}</span>`:esc(s.nMax)}</td><td data-l="남은 휴가" class="${leaveLeft(s)==null?'emp':''}">${leaveLeft(s)==null?'-':`<b style="${leaveLeft(s)<0?'color:var(--bad)':''}">${leaveLeft(s)}개</b>`}</td><td data-l="필수휴가 빼기" class="${s.skipReq?'':'emp'}">${esc(s.skipReq)||'-'}</td><td data-l="전달 마지막 근무" class="${s.prev?'':'emp'}">${esc(s.prev)||'-'}</td></tr>`).join('')+'</tbody>';
   return}
  const all=S.staff.length&&S.staff.every(s=>spick.has(s.id));
  $('#stf').className='sheet';
  let h=`<thead><tr><th><input type="checkbox" id="spAll"${all?' checked':''} aria-label="모두 선택"></th><th>이름</th><th>구분</th><th>연차</th><th>데이</th><th>이브닝</th><th>나이트</th><th>OFF 목표</th><th>나이트 최대</th><th title="이번 달 시작 기준으로 적어 주세요">남은 휴가</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th><th>상근 인원 포함</th><th>순서</th></tr></thead><tbody>`;
- S.staff.forEach((s,i)=>{const id=s.id;
+ S.staff.forEach((s,i)=>{const id=s.id;if(gone(s))return;
   h+=`<tr data-i="${i}" class="${spick.has(id)?'picked':''}"><td><input type="checkbox" id="pk_${id}" data-pk="${id}"${spick.has(id)?' checked':''} aria-label="선택"></td>
   <td class="w1"><input type="text" id="f_name_${id}" data-f="name" value="${esc(s.name)}"></td>
   <td class="w2"><select id="f_role_${id}" data-f="role"><option value="3"${s.role==='3'?' selected':''}>3교대</option><option value="S"${s.role==='S'?' selected':''}>상근(주5일)</option><option value="X"${s.role==='X'?' selected':''}>제외</option></select></td>
@@ -842,7 +852,7 @@ function doPaste(){
   while(vals.length&&['RN','HN','AN','CN'].includes(vals[0].toUpperCase()))vals.shift();
   while(vals.length>n&&!vals[vals.length-1])vals.pop();
   if(vals.length>n)vals=vals.slice(vals.length-n);
-  let s=S.staff.find(x=>x.name===name);if(!s){s=person(name);S.staff.push(s);added++}
+  let s=S.staff.find(x=>x.name===name);if(!s){s=newP(name);S.staff.push(s);added++}
   const cs=C(s),lk=Lk(s);
   vals.forEach((v,d)=>{v=norm(v);if(v&&!['D','E','N'].includes(v)&&!S.codes.some(x=>x.c===v))S.codes.push({c:v,k:'leave'});
    if(lock){if(v){cs[d]=v;lk[d]=v==='W'?'w':true}}else{cs[d]=v;lk[d]=false}});ok++});
@@ -971,15 +981,16 @@ $('#stf').addEventListener('paste',e=>{const el=e.target;if(!el.dataset||!el.dat
   ln.split('\t').forEach((v,c)=>{const f=COLS[c0+c];if(f)applyField(s,f,v)})});
  commit();toast(`${lines.length}줄 붙여넣었어요${added?` (새로 ${added}명)`:''}`)});
 $('#stf').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i,j=b.dataset.a==='up'?i-1:i+1;if(j<0||j>=S.staff.length)return;snap();[S.staff[i],S.staff[j]]=[S.staff[j],S.staff[i]];commit()});
-$('#addS').addEventListener('click',()=>{snap();S.staff.push(person('새 간호사'));commit();setTimeout(()=>{const ins=$$('#stf input[data-f=name]');ins[ins.length-1]?.select()},0)});
+$('#pastP').addEventListener('click',e=>{if(e.target.id==='pastT'){pastOpen=!pastOpen;renderPast();return}const b=e.target.closest('[data-rs]');if(!b)return;const s=S.staff.find(x=>x.id===b.dataset.rs);if(!s)return;snap();restoreP(s);commit();toast(`${s.name}을(를) 다시 명단에 넣었어요`)});
+$('#addS').addEventListener('click',()=>{snap();S.staff.push(newP('새 간호사'));commit();setTimeout(()=>{const ins=$$('#stf input[data-f=name]');ins[ins.length-1]?.select()},0)});
 $('#bApply').addEventListener('click',()=>{snap();const v=id=>$(id).value;S.staff.forEach(s=>{if(!spick.has(s.id))return;
  if(v('#bRole'))s.role=v('#bRole');if(v('#bLvl'))s.lvl=v('#bLvl');['D','E','N'].forEach(x=>{const t=v('#b'+x);if(t!=='')s.sh[x]=+t});
  if(v('#bOff')!=='')s.off=+v('#bOff');if(v('#bNm')!=='')s.nMax=+v('#bNm')});
  ['#bRole','#bLvl','#bD','#bE','#bN','#bOff','#bNm'].forEach(id=>$(id).value='');commit();toast('한꺼번에 바꿨어요')});
-$('#bDel').addEventListener('click',e=>arm(e.currentTarget,()=>{snap();S.staff=S.staff.filter(s=>!spick.has(s.id));spick.clear();commit()}));
+$('#bDel').addEventListener('click',e=>arm(e.currentTarget,()=>{snap();S.staff.forEach(s=>{if(spick.has(s.id))removeFrom(s)});spick.clear();commit();toast('이번 달부터 명단에서 뺐어요. 아래 이전 명단에서 볼 수 있어요')}));
 $('#doNames').addEventListener('click',()=>{if($('#names').value.trim())addVersion('명단 추가 전');const list=$('#names').value.split(/\r?\n/).map(l=>l.split('\t').map(x=>x.trim()).find(x=>x&&/[가-힣A-Za-z]/.test(x))).filter(Boolean);if(!list.length)return toast('이름이 없어요');
  snap();const rep=document.querySelector('input[name=nm]:checked').value==='rep';
- if(rep){S.staff=list.map(n=>S.staff.find(s=>s.name===n)||person(n))}else list.forEach(n=>{if(!S.staff.some(s=>s.name===n))S.staff.push(person(n))});
+ if(rep){const keep=list.map(n=>{const f=S.staff.find(s=>s.name===n);if(f&&ended(f))f.end='';return f||newP(n)});S.staff.filter(s=>!keep.includes(s)&&!gone(s)).forEach(removeFrom);S.staff=[...keep,...S.staff.filter(s=>!keep.includes(s))]}else list.forEach(n=>{const f=S.staff.find(s=>s.name===n);if(f&&ended(f))f.end='';if(!f)S.staff.push(newP(n))});
  $('#names').value='';addOpen=false;commit();toast(`명단 ${S.staff.length}명`)});
 $('#stfBar').addEventListener('click',e=>{const b=e.target.closest('button[data-se]');if(!b)return;const a=b.dataset.se;
  if(a==='go'){stfEdit=true;addOpen=false;stfBak=JSON.stringify(S);renderStaff();return}
