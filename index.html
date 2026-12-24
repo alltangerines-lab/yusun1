@@ -1835,6 +1835,8 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
   html body[data-space="grade"][data-page="main"] #v-grade#v-grade #g-rcol > .pg-notices{flex:1 1 0;overflow:auto}
 }
 .mg-ev li.hint{display:block}
+.lk-cp{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:11.5px;padding:1px 7px;border-radius:6px;cursor:pointer;margin-left:6px;white-space:nowrap;flex-shrink:0}.lk-cp:hover{color:var(--accent);border-color:var(--accent)}
+body:not([data-page="main"]) #v-grade .g-side{display:none !important}
 </style>
 
 <header class="top">
@@ -3071,7 +3073,7 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = '2712bfa2d56bfddc77a8b11c882f0462c89f88bf', R = 'alltangerines-lab/yusun1';
+  var SHA = 'd9079c81bc192e512618078205a6f0078cbede38', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
