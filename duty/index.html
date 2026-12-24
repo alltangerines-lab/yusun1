@@ -930,8 +930,12 @@ $('#grid').addEventListener('click',e=>{
 $('#issues').addEventListener('click',e=>{const li=e.target.closest('li[data-j]');if(!li)return;if(innerWidth<700)$('#issD').hidden=true;const r=$('#issues')._list[+li.dataset.j];if(r.i>=0&&r.d>=0)select(r.i,r.d);else if(r.d>=0){const c=$(`#grid td[data-fd="${r.d}"]`);c&&c.scrollIntoView({block:'center',inline:'center'})}else if(r.i>=0)select(r.i,0)});
 $('#palB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!sel)return;const s=S.staff[sel.i];
  if(b.dataset.act==='replan'){replan(sel.d);return}
+ if(b.dataset.act==='clear'&&kind(C(s)[sel.d])==='gone'){snap();const cs=C(s),lk=Lk(s);for(let d=0;d<cs.length;d++)if(kind(cs[d])==='gone'){cs[d]='';lk[d]=false}s.end='';commit();toast(`${s.name} 퇴사를 취소했어요`);return}
  if(b.dataset.act==='clear')setCell(sel.i,sel.d,'',false);
  else if(b.dataset.act==='lock'){snap();const lk=Lk(s);lk[sel.d]=!lk[sel.d]&&!!C(s)[sel.d];commit()}
+ else if(kind(b.dataset.v)==='gone'){const d0=sel.d;snap();addVersion(`${s.name} 퇴사 처리 전`);const cs=C(s),lk=Lk(s);for(let d=d0;d<cs.length;d++){cs[d]=b.dataset.v;lk[d]=true}
+  s.end=`${key(S.year,S.month)}-${String(d0+1).padStart(2,'0')}`;Object.keys(S.months).forEach(k=>{if(k>key(S.year,S.month)){delete S.months[k].cells[s.id];delete S.months[k].lock[s.id]}});
+  commit();toast(`${s.name}: ${d0+1}일부터 퇴사로 바꿨어요. 다음 달부터는 명단에서 빠져요`)}
  else setCell(sel.i,sel.d,b.dataset.v,true)});
 $('#palX').addEventListener('click',()=>{sel=null;renderGrid();renderPal()});
 $('#popX').addEventListener('click',()=>$('#pop').hidden=true);
