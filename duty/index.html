@@ -185,6 +185,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
 .split #gen{border-radius:8px 0 0 8px}
 .split #genM{border-radius:0 8px 8px 0;border-left:1px solid color-mix(in srgb,var(--accent-ink) 35%,transparent);padding:0 9px}
 .gmenu{position:absolute;left:0;top:calc(100% + 6px);z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px #0000002e;padding:5px;display:flex;flex-direction:column;min-width:200px}
+.gmenu.xr{left:auto;right:0}
 .gmenu button{border:0;text-align:left;border-radius:6px}
 .edbar{float:right;display:flex;gap:6px;margin-left:8px}
 .panel>*:not(.edbar):not(h2){clear:both}
@@ -259,12 +260,10 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
     <div class="split"><button class="pri" id="gen">자동으로 채우기</button><button class="pri" id="genM" aria-label="여러 달 채우기" aria-haspopup="menu">▾</button><div id="genMenu" class="gmenu" hidden><button data-g="1">이번 달만 채우기</button><button data-g="2">다음 달까지 이어서 채우기</button><button data-g="3">3개월 이어서 채우기</button></div></div>
     <div class="chips" id="chips"></div>
     <span class="sp"></span>
-    <button id="midB">중간 변경</button>
-    <button id="pasteB">엑셀 붙여넣기</button>
     <button id="ctxB" aria-pressed="false">앞뒤 달 보기</button>
     <button id="clr">고정 안 된 칸 비우기</button>
     <button id="undo" class="ico" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button id="redo" class="ico" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button id="verB" class="ico" title="버전 기록" aria-label="버전 기록"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
-    <button id="prt" class="ico" title="인쇄" aria-label="인쇄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg></button><button id="xl" class="ico" title="엑셀 파일로 저장" aria-label="엑셀 파일로 저장"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/><path d="M13 11.5l4 5M17 11.5l-4 5" stroke-width="1.6"/></svg></button>
+    <button id="prt" class="ico" title="인쇄" aria-label="인쇄"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg></button><div class="split xm"><button id="xl" class="ico" title="엑셀" aria-label="엑셀 메뉴" aria-haspopup="menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/><path d="M13 11.5l4 5M17 11.5l-4 5" stroke-width="1.6"/></svg></button><div id="xlMenu" class="gmenu xr" hidden><button data-x="out">엑셀 파일로 내보내기</button><button data-x="in">엑셀에서 가져오기 (붙여넣기)</button><button data-x="cp">엑셀에 붙여넣기용으로 복사</button></div></div>
    </div>
    <div class="selbar" id="selbar" hidden>
     <b id="selN"></b>
@@ -893,7 +892,6 @@ $('#mPrev').addEventListener('click',()=>!editGuard()&&goMonth(...addM(S.year,S.
 $('#showInfo').addEventListener('change',renderGrid);
 $('#chips').addEventListener('click',e=>{if(e.target.id==='chgX'){chg=new Set();chgWho={};renderGrid();return}if(e.target.closest('[data-iss]')){$('#issD').hidden=false}});
 $('#issX').addEventListener('click',()=>{$('#issD').hidden=true});
-$('#midB').addEventListener('click',()=>{if(sel)replan(sel.d);else toast('사정이 생긴 날의 칸을 먼저 누르고 고친 뒤, 아래 "○일부터 최소로 다시 맞추기"를 누르세요')});
 
 $('#ctxB').addEventListener('click',e=>{ctx=!ctx;e.currentTarget.setAttribute('aria-pressed',ctx);e.currentTarget.textContent=ctx?'앞뒤 달 숨기기':'앞뒤 달 보기';renderGrid();if(ctx){const g=$('.gw');g.scrollLeft=0}});
 $('#gen').addEventListener('click',()=>genMany(1));
@@ -994,11 +992,13 @@ $('#t-rule').addEventListener('click',e=>{const b=e.target.closest('button[data-
 });
 /* 입출력 */
 $('#prt').addEventListener('click',()=>saveFile(`근무표_인쇄_${key(S.year,S.month)}.html`,printHTML('cur')));
-$('#xl').addEventListener('click',()=>saveXL('cur'));
+$('#xl').addEventListener('click',e=>{e.stopPropagation();$('#xlMenu').hidden=!$('#xlMenu').hidden});
+$('#xlMenu').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-x]');if(!b)return;$('#xlMenu').hidden=true;
+ if(b.dataset.x==='out')saveXL('cur');else if(b.dataset.x==='in')openM('#mPaste');else copy(tsv())});
+document.addEventListener('click',()=>{$('#xlMenu').hidden=true});
 $('#doPaste').addEventListener('click',doPaste);
 const openM=id=>{if(editGuard())return;sel=null;renderPal();$(id).hidden=false;if(id==='#mVer')renderV()};
 $('#verB').addEventListener('click',()=>openM('#mVer'));
-$('#pasteB').addEventListener('click',()=>openM('#mPaste'));
 $$('.mbg').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))m.hidden=true}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$$('.mbg').forEach(m=>m.hidden=true)});
 $('#verSave').addEventListener('click',()=>{const n=$('#verName').value.trim()||`${S.year}년 ${S.month}월 저장`;addVersion(n,false);$('#verName').value='';renderV();toast('지금 버전을 저장했어요')});
