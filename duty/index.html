@@ -320,6 +320,7 @@ table.g{border-collapse:collapse;font-size:12px;width:100%}
    <div class="row"><label>원티드 오프를 못 지킬 때<select id="r_wantMode"><option value="soft">꼭 필요할 때만 바꾸고 알려주기</option><option value="hard">절대 안 바꾸기 (빈자리로 둠)</option></select></label></div>
    <div class="ck"><label><input type="checkbox" id="r_weekLeave"> 주 OFF에 연차·생휴 같은 휴가도 포함</label></div>
    <div class="row">
+    <label>남은 휴가에서 빼는 코드<input id="r_leaveCodes" style="width:130px" placeholder="예: 연차"></label>
     <label>금지 패턴 (절대 안 됨)<input id="r_forbid" style="width:220px"></label>
     <label>피할 패턴 (되도록)<input id="r_avoid" style="width:220px" placeholder="예: NOE EOD"></label>
    </div>
@@ -419,8 +420,8 @@ function holAuto(y,m){
 function defCodes(){return [['W','off'],['W1','off'],['U','off'],['공휴','off'],['대휴','off'],['대휴1','off'],['연차','leave'],['생휴','leave'],['보상','leave'],['수면','leave'],['청원','leave'],['휴직','leave'],['교육','work'],['D5','work'],['퇴사','gone']].map(([c,k])=>({c,k}))}
 function defReq(){const a={D:3,E:3,N:2};return {0:{D:2,E:3,N:2},1:{...a},2:{...a},3:{...a},4:{...a},5:{...a},6:{D:3,E:2,N:2},h:{D:2,E:3,N:2}}}
 function defSR(){const b={maxRun:0,minRun:1,offAfter:0,mMax:0,sen:0,newMax:'',noNew:true};return {D:{...b},E:{...b},N:{...b,maxRun:2,minRun:2,offAfter:2,mMax:8}}}
-function defRules(){return {maxWork:5,workOff:2,weekOff:2,weekLeave:false,forbid:'ED',avoid:'',strength:1,wantMode:'soft'}}
-function person(name,role='3',lvl='일반'){return {id:uid(),name,role,lvl,sh:{D:1,E:1,N:1},off:'',nMax:'',skipReq:'',prev:'',cnt:false}}
+function defRules(){return {maxWork:5,workOff:2,weekOff:2,weekLeave:false,forbid:'ED',avoid:'',strength:1,wantMode:'soft',leaveCodes:'연차'}}
+function person(name,role='3',lvl='일반'){return {id:uid(),name,role,lvl,sh:{D:1,E:1,N:1},off:'',nMax:'',skipReq:'',prev:'',cnt:false,leaveBase:'',leaveFrom:''}}
 function newMonth(y,m){const h=holAuto(y,m);return {cells:{},lock:{},hol:h.list,holExact:h.exact,ovr:{}}}
 function sample(){
  const L=[['한지수','S','책임'],['박서연','3','책임'],['최다은','3','책임'],['김나은','3','책임'],['정하린','3','일반'],['강민지','3','일반'],['윤채원','3','일반'],['임소희','3','일반'],['오예린','3','일반'],['서지민','3','일반'],['배수아','3','일반'],['홍가은','3','일반'],['조아라','3','일반'],['문나래','3','신규'],['신유나','3','신규'],['권도연','3','신규'],['안시우','X','일반']];
@@ -459,6 +460,9 @@ function prevCls(s){
 }
 const pats=str=>String(str||'').toUpperCase().replace(/W/g,'O').split(/[\s,]+/).filter(p=>/^[DENO]{2,}$/.test(p));
 const fmtPat=p=>p.split('').map(x=>x==='O'?'OFF':x).join('→');
+function leaveLeft(s,upto=key(S.year,S.month)){if(s.leaveBase===''||s.leaveBase==null)return null;const codes=String(S.rules.leaveCodes||'연차').split(/[\s,]+/).filter(Boolean);let used=0;
+ Object.keys(S.months).forEach(k=>{if(k<s.leaveFrom||k>upto)return;const a=S.months[k].cells[s.id]||[];used+=a.filter(c=>codes.includes(c)).length});return (+s.leaveBase)-used}
+const lvTxt=s=>{const v=leaveLeft(s);return v==null?'':String(v)};
 const reqList=s=>S.reqLeave.filter(r=>r.c&&!(s.skipReq||'').split(/[\s,]+/).includes(r.c));
 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -645,7 +649,7 @@ function renderGrid(){
  pDays.forEach((d,j)=>h+=ctxTh(py,pm,po,d,j===0));
  for(let d=1;d<=n;d++){const w=dw(S.year,S.month,d);h+=`<th class="${isHol(d)?'hol':w===0||w===6?'we':''} ${d===1&&ctx?'mb':''}" title="${esc(holName(d))}"><b>${d}</b>${DOW[w]}</th>`}
  nDays.forEach((d,j)=>h+=ctxTh(ny,nm2,no,d,j===0));
- h+='<th>D</th><th>E</th><th>N</th><th>OFF</th><th>주말</th></tr></thead><tbody>';
+ h+='<th>D</th><th>E</th><th>N</th><th>OFF</th><th>주말</th><th title="남은 휴가">잔휴</th></tr></thead><tbody>';
  const rl={'3':'','S':'상근','X':'제외'};
  S.staff.forEach((s,i)=>{if(gone(s))return;const cs=C(s),lk=Lk(s);
   h+=`<tr class="${picked.has(s.id)?'picked':''}"><td class="nm" data-pick="${s.id}"><span class="bx"></span>${esc(s.name)}<small>${esc([s.lvl==='일반'?'':s.lvl,rl[s.role]].filter(Boolean).join('·'))}</small></td>`;
@@ -656,14 +660,14 @@ function renderGrid(){
    const f=flag[i+','+d]||'',isSel=sel&&sel.i===i&&sel.d===d;
    h+=`<td class="c ${cellClass(c)} ${lk[d]&&c?'lk':''} ${lk[d]==='w'&&'DEN'.includes(cls(c))&&c?'wb':''} ${f} ${isSel?'sel':''} ${d===0&&ctx?'mb':''} ${chg.has(key(S.year,S.month)+'|'+s.id+'|'+d)?'chg':''}" data-i="${i}" data-d="${d}">${esc(c)}</td>`}
   nDays.forEach((d,j)=>h+=ctxTd(((no.cells[s.id]||[])[d-1])||'',j===0));
-  h+=`<td class="st">${st.D}</td><td class="st">${st.E}</td><td class="st">${st.N}</td><td class="st">${st.O}</td><td class="st">${st.we}</td></tr>`;
+  h+=`<td class="st">${st.D}</td><td class="st">${st.E}</td><td class="st">${st.N}</td><td class="st">${st.O}</td><td class="st">${st.we}</td><td class="st" style="${(leaveLeft(s)??0)<0?'color:var(--bad);font-weight:700':''}">${lvTxt(s)}</td></tr>`;
  });
  h+='</tbody><tfoot>';
  for(const x of 'DEN'){h+=`<tr><th class="nm">${x} 인원</th>`;
   if(pDays.length)h+=`<td colspan="7" class="ctxf"></td>`;
   for(let d=0;d<n;d++){const v=m.cnt[d]?m.cnt[d][x]:0,r=+m.req[d][x]||0;h+=`<td class="f ${v<r?'lo':v>r?'hi':''}" data-fd="${d}" title="필요 ${r}명">${v}<small style="color:var(--mute)">/${r}</small></td>`}
   if(nDays.length)h+=`<td colspan="7" class="ctxf"></td>`;
-  h+='<td colspan="5"></td></tr>'}
+  h+='<td colspan="6"></td></tr>'}
  $('#grid').innerHTML=h+'</tfoot>';
  const bad=rep.filter(r=>r.t==='bad'),warn=rep.filter(r=>r.t==='warn');
  const wb=rep.filter(r=>r.m==='원티드 오프를 못 지킴').length;
@@ -691,7 +695,7 @@ function setCell(i,d,v,lock){snap();const s=S.staff[i];C(s)[d]=v;Lk(s)[d]=lock&&
 function select(i,d){sel={i,d};renderGrid();renderPal();const c=$(`#grid td[data-i="${i}"][data-d="${d}"]`);c&&c.scrollIntoView({block:'nearest',inline:'nearest'})}
 
 /* ---------- 명단 (표) ---------- */
-const COLS=['name','role','lvl','D','E','N','off','nMax','skipReq','prev','cnt'];
+const COLS=['name','role','lvl','D','E','N','off','nMax','leaveBase','skipReq','prev','cnt'];
 const truthy=v=>/^(o|y|yes|1|v|예|가능|✓|○|true|ㅇ)$/i.test(String(v).trim());
 function applyField(s,f,v){v=String(v??'').trim();
  if(f==='name'){if(v)s.name=v}
@@ -699,6 +703,7 @@ function applyField(s,f,v){v=String(v??'').trim();
  else if(f==='lvl'){if(['신규','일반','책임'].includes(v))s.lvl=v}
  else if('DEN'.includes(f)&&f.length===1)s.sh[f]=truthy(v)?1:0;
  else if(f==='off'||f==='nMax')s[f]=v===''||isNaN(+v)?'':+v;
+ else if(f==='leaveBase'){s.leaveBase=v===''||isNaN(+v)?'':+v;s.leaveFrom=key(S.year,S.month)}
  else if(f==='cnt')s.cnt=truthy(v);
  else s[f]=v;
 }
@@ -712,12 +717,12 @@ function renderStaff(){
  if(!stfEdit){$('#bulk').hidden=true;
   const rl={'3':'3교대','S':'상근(주5일)','X':'제외'};
   $('#stf').className='sheet rot';
-  $('#stf').innerHTML='<thead><tr><th>이름</th><th>구분</th><th>연차</th><th>가능 근무</th><th>OFF 목표</th><th>나이트 최대</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th></tr></thead><tbody>'+
-   S.staff.map(s=>`<tr class="ro"><td class="nmc"><b>${esc(s.name)}</b>${s.end?` <span style="color:var(--bad);font-size:12px">${esc(s.end.slice(5).replace('-','/'))}부터 퇴사</span>`:''}</td><td data-l="구분">${rl[s.role]}${s.role==='S'&&s.cnt?' · 인원 포함':''}</td><td data-l="연차">${esc(s.lvl)}</td><td data-l="가능 근무">${['D','E','N'].filter(x=>s.sh[x]).join(' ')||'-'}</td><td data-l="OFF 목표">${s.off===''?`<span style="color:var(--muted)">자동 ${auto}</span>`:esc(s.off)}</td><td data-l="나이트 최대">${s.nMax===''?`<span style="color:var(--muted)">${S.sr.N.mMax||'-'}</span>`:esc(s.nMax)}</td><td data-l="필수휴가 빼기" class="${s.skipReq?'':'emp'}">${esc(s.skipReq)||'-'}</td><td data-l="전달 마지막 근무" class="${s.prev?'':'emp'}">${esc(s.prev)||'-'}</td></tr>`).join('')+'</tbody>';
+  $('#stf').innerHTML='<thead><tr><th>이름</th><th>구분</th><th>연차</th><th>가능 근무</th><th>OFF 목표</th><th>나이트 최대</th><th>남은 휴가</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th></tr></thead><tbody>'+
+   S.staff.map(s=>`<tr class="ro"><td class="nmc"><b>${esc(s.name)}</b>${s.end?` <span style="color:var(--bad);font-size:12px">${esc(s.end.slice(5).replace('-','/'))}부터 퇴사</span>`:''}</td><td data-l="구분">${rl[s.role]}${s.role==='S'&&s.cnt?' · 인원 포함':''}</td><td data-l="연차">${esc(s.lvl)}</td><td data-l="가능 근무">${['D','E','N'].filter(x=>s.sh[x]).join(' ')||'-'}</td><td data-l="OFF 목표">${s.off===''?`<span style="color:var(--muted)">자동 ${auto}</span>`:esc(s.off)}</td><td data-l="나이트 최대">${s.nMax===''?`<span style="color:var(--muted)">${S.sr.N.mMax||'-'}</span>`:esc(s.nMax)}</td><td data-l="남은 휴가" class="${leaveLeft(s)==null?'emp':''}">${leaveLeft(s)==null?'-':`<b style="${leaveLeft(s)<0?'color:var(--bad)':''}">${leaveLeft(s)}개</b>`}</td><td data-l="필수휴가 빼기" class="${s.skipReq?'':'emp'}">${esc(s.skipReq)||'-'}</td><td data-l="전달 마지막 근무" class="${s.prev?'':'emp'}">${esc(s.prev)||'-'}</td></tr>`).join('')+'</tbody>';
   return}
  const all=S.staff.length&&S.staff.every(s=>spick.has(s.id));
  $('#stf').className='sheet';
- let h=`<thead><tr><th><input type="checkbox" id="spAll"${all?' checked':''} aria-label="모두 선택"></th><th>이름</th><th>구분</th><th>연차</th><th>데이</th><th>이브닝</th><th>나이트</th><th>OFF 목표</th><th>나이트 최대</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th><th>상근 인원 포함</th><th>순서</th></tr></thead><tbody>`;
+ let h=`<thead><tr><th><input type="checkbox" id="spAll"${all?' checked':''} aria-label="모두 선택"></th><th>이름</th><th>구분</th><th>연차</th><th>데이</th><th>이브닝</th><th>나이트</th><th>OFF 목표</th><th>나이트 최대</th><th title="이번 달 시작 기준으로 적어 주세요">남은 휴가</th><th>필수휴가 빼기</th><th>전달 마지막 근무</th><th>상근 인원 포함</th><th>순서</th></tr></thead><tbody>`;
  S.staff.forEach((s,i)=>{const id=s.id;
   h+=`<tr data-i="${i}" class="${spick.has(id)?'picked':''}"><td><input type="checkbox" id="pk_${id}" data-pk="${id}"${spick.has(id)?' checked':''} aria-label="선택"></td>
   <td class="w1"><input type="text" id="f_name_${id}" data-f="name" value="${esc(s.name)}"></td>
@@ -726,6 +731,7 @@ function renderStaff(){
   ${['D','E','N'].map(x=>`<td style="text-align:center"><input type="checkbox" id="f_${x}_${id}" data-f="${x}"${s.sh[x]?' checked':''} aria-label="${NM[x]}"></td>`).join('')}
   <td class="w3"><input type="number" id="f_off_${id}" data-f="off" value="${esc(s.off)}" placeholder="${auto}"></td>
   <td class="w3"><input type="number" id="f_nMax_${id}" data-f="nMax" value="${esc(s.nMax)}" placeholder="${S.sr.N.mMax||'-'}"></td>
+  <td class="w3"><input type="number" id="f_leaveBase_${id}" data-f="leaveBase" value="${esc(s.leaveBase)}" placeholder="-" title="${s.leaveFrom?esc(s.leaveFrom.replace('-','년 '))+'월 시작 기준':'이번 달 시작 기준'}"></td>
   <td class="w2"><input type="text" id="f_skipReq_${id}" data-f="skipReq" value="${esc(s.skipReq)}" placeholder="예: 생휴"></td>
   <td class="w2"><input type="text" id="f_prev_${id}" data-f="prev" value="${esc(s.prev)}" placeholder="예: E N N"></td>
   <td style="text-align:center"><input type="checkbox" id="f_cnt_${id}" data-f="cnt"${s.cnt?' checked':''} aria-label="상근 데이를 인원에 포함"></td>
@@ -743,7 +749,7 @@ function renderRule(){
  $('#ovr').innerHTML=ov.length?`<p class="note">${S.month}월 날짜별로 바꾼 인원</p><div class="ck">`+ov.map(d=>`<span class="chip">${d}일 D${O[d].D} E${O[d].E} N${O[d].N} <button class="mini" data-od="${d}">해제</button></span>`).join('')+'</div>':'';
  const SRC=[['maxRun','최대 연속'],['minRun','최소 묶음'],['offAfter','끝나고 OFF'],['mMax','1인 월 최대'],['sen','책임 최소(명)'],['newMax','신규 최대(명)']];
  $('#srT').innerHTML='<thead><tr><th></th>'+SRC.map(c=>`<th>${c[1]}</th>`).join('')+'<th>신규끼리 금지</th></tr></thead><tbody>'+'DEN'.split('').map(x=>`<tr><th>${NM[x]}</th>${SRC.map(([f])=>`<td><input type="number" min="0" max="31" id="sr_${x}_${f}" data-x="${x}" data-f="${f}" value="${esc(S.sr[x][f])}" placeholder="-"></td>`).join('')}<td style="text-align:center"><input type="checkbox" id="sr_${x}_noNew" data-x="${x}" data-f="noNew"${S.sr[x].noNew?' checked':''}></td></tr>`).join('')+'</tbody>';
- const R=S.rules;['maxWork','workOff','weekOff','forbid','avoid','strength'].forEach(k=>$('#r_'+k).value=R[k]);
+ const R=S.rules;['maxWork','workOff','weekOff','forbid','avoid','strength','leaveCodes'].forEach(k=>$('#r_'+k).value=R[k]??'');
  $('#r_weekLeave').checked=!!R.weekLeave;$('#r_wantMode').value=R.wantMode||'soft';
  $('#rlT').innerHTML=S.reqLeave.map((r,j)=>`<span class="chip">${esc(r.c)} ${r.n}개 <button class="mini" data-rl="${j}">빼기</button></span>`).join('')||'<span class="note">없음</span>';
  const o=mo();$('#hol').value=o.hol.map(h=>h.d).join(', ');
@@ -767,10 +773,10 @@ function editGuard(){if(editP!==null||stfEdit){toast('수정 중인 조건이 �
 function monthsFor(scope){return scope==='all'?Object.keys(S.months).filter(k=>Object.values(S.months[k].cells).some(a=>a.some(Boolean))||k===key(S.year,S.month)).sort():[key(S.year,S.month)]}
 function withMonth(k,fn){const y0=S.year,m0=S.month;[S.year,S.month]=k.split('-').map(Number);try{return fn()}finally{S.year=y0;S.month=m0}}
 function tableData(){const n=nd(),{m}=analyze();
- const head=['이름','구분',...Array.from({length:n},(_,i)=>`${i+1}`),'D','E','N','OFF'];
- const dows=['','',...Array.from({length:n},(_,i)=>DOW[dw(S.year,S.month,i+1)]),'','','',''];
- const rows=S.staff.filter(s=>!gone(s)).map(s=>{const cs=C(s);const c=x=>cs.filter(v=>cls(v)===x).length;return [s.name,{'3':s.lvl,'S':'상근','X':'제외'}[s.role],...cs,c('D'),c('E'),c('N'),cs.filter(v=>kind(v)==='off').length]});
- const cnt='DEN'.split('').map(x=>[`${x} 인원`,'',...Array.from({length:n},(_,d)=>m.cnt[d]?m.cnt[d][x]:0),'','','','']);
+ const head=['이름','구분',...Array.from({length:n},(_,i)=>`${i+1}`),'D','E','N','OFF','잔휴'];
+ const dows=['','',...Array.from({length:n},(_,i)=>DOW[dw(S.year,S.month,i+1)]),'','','','',''];
+ const rows=S.staff.filter(s=>!gone(s)).map(s=>{const cs=C(s);const c=x=>cs.filter(v=>cls(v)===x).length;return [s.name,{'3':s.lvl,'S':'상근','X':'제외'}[s.role],...cs,c('D'),c('E'),c('N'),cs.filter(v=>kind(v)==='off').length,lvTxt(s)]});
+ const cnt='DEN'.split('').map(x=>[`${x} 인원`,'',...Array.from({length:n},(_,d)=>m.cnt[d]?m.cnt[d][x]:0),'','','','','']);
  return {n,head,dows,rows,cnt};
 }
 function tsv(){const t=tableData();return [t.head,t.dows,...t.rows,...t.cnt].map(r=>r.join('\t')).join('\n')}
@@ -781,7 +787,7 @@ async function saveFile(name,data){if(!dl){if(!inClaude()&&plainSave(name,data))
 function printHTML(scope){
  const ks=monthsFor(scope),col={D:'#d4ecff',E:'#ffeeb0',N:'#e2d6ff',L:'#dff5e7',S:'#eaf1f4'};
  const body=ks.map(k=>withMonth(k,()=>{const t=tableData(),n=t.n;
-  const th=`<tr><th class="nm">이름</th><th>구분</th>${Array.from({length:n},(_,i)=>{const d=i+1,w=dw(S.year,S.month,d);return `<th class="${isHol(d)?'h':w===0||w===6?'w':''}">${d}<br>${DOW[w]}</th>`}).join('')}<th>D</th><th>E</th><th>N</th><th>OFF</th></tr>`;
+  const th=`<tr><th class="nm">이름</th><th>구분</th>${Array.from({length:n},(_,i)=>{const d=i+1,w=dw(S.year,S.month,d);return `<th class="${isHol(d)?'h':w===0||w===6?'w':''}">${d}<br>${DOW[w]}</th>`}).join('')}<th>D</th><th>E</th><th>N</th><th>OFF</th><th>잔휴</th></tr>`;
   const tr=t.rows.map(r=>`<tr>${r.map((v,j)=>{if(j<2)return `<td class="nm">${esc(v)}</td>`;if(j>=2+n)return `<td class="s">${v}</td>`;const c=cls(v),bg=c==='O'?(kind(v)==='off'?'':col.L):col[c]||'';return `<td style="${bg?`background:${bg}`:''}">${esc(v)}</td>`}).join('')}</tr>`).join('');
   const tc=t.cnt.map(r=>`<tr class="c">${r.map((v,j)=>`<td${j<2?' class="nm"':''}>${esc(v)}</td>`).join('')}</tr>`).join('');
   return `<section><h1>${S.year}년 ${S.month}월 근무표</h1><table>${th}${tr}${tc}</table></section>`})).join('');
@@ -794,7 +800,7 @@ async function saveXL(scope){
  toast('엑셀 파일을 만드는 중이에요');
  let X;try{X=await loadXL()}catch(e){toast('엑셀 도구를 불러오지 못했어요. 붙여넣기용 복사를 써 주세요');return}
  const wb=X.utils.book_new(),ks=monthsFor(scope);
- ks.forEach(k=>withMonth(k,()=>{const t=tableData();const ws=X.utils.aoa_to_sheet([[`${S.year}년 ${S.month}월 근무표`],t.head,t.dows,...t.rows,[],...t.cnt]);ws['!cols']=[{wch:10},{wch:6},...Array(t.n).fill({wch:4.5}),{wch:4},{wch:4},{wch:4},{wch:5}];X.utils.book_append_sheet(wb,ws,`${S.year}-${String(S.month).padStart(2,'0')}`)}));
+ ks.forEach(k=>withMonth(k,()=>{const t=tableData();const ws=X.utils.aoa_to_sheet([[`${S.year}년 ${S.month}월 근무표`],t.head,t.dows,...t.rows,[],...t.cnt]);ws['!cols']=[{wch:10},{wch:6},...Array(t.n).fill({wch:4.5}),{wch:4},{wch:4},{wch:4},{wch:5},{wch:5}];X.utils.book_append_sheet(wb,ws,`${S.year}-${String(S.month).padStart(2,'0')}`)}));
  const buf=X.write(wb,{type:'array',bookType:'xlsx'});
  saveFile(`근무표_${ks[0]}${ks.length>1?'_외'+(ks.length-1)+'개월':''}.xlsx`,buf);
 }
@@ -944,7 +950,7 @@ $('#ovr').addEventListener('click',e=>{const b=e.target.closest('[data-od]');if(
 $('#hol').addEventListener('change',e=>{snap();const n=nd(),o=mo(),days=[...new Set(e.target.value.split(/[^\d]+/).map(Number).filter(d=>d>=1&&d<=n))].sort((a,b)=>a-b);o.hol=days.map(d=>({d,n:(o.hol.find(h=>h.d===d)||{}).n||'공휴일'}));commit()});
 $('#holRe').addEventListener('click',()=>{snap();const h=holAuto(S.year,S.month),o=mo();o.hol=h.list;o.holExact=h.exact;commit();toast('공휴일을 다시 넣었어요')});
 ['maxWork','workOff','weekOff','strength'].forEach(k=>$('#r_'+k).addEventListener('change',e=>{snap();S.rules[k]=+e.target.value||0;commit()}));
-['forbid','avoid'].forEach(k=>$('#r_'+k).addEventListener('change',e=>{snap();S.rules[k]=e.target.value;commit()}));
+['forbid','avoid','leaveCodes'].forEach(k=>$('#r_'+k).addEventListener('change',e=>{snap();S.rules[k]=e.target.value;commit()}));
 $('#r_weekLeave').addEventListener('change',e=>{snap();S.rules.weekLeave=e.target.checked;commit()});
 $('#r_wantMode').addEventListener('change',e=>{snap();S.rules.wantMode=e.target.value;commit()});
 $('#rlT').addEventListener('click',e=>{const b=e.target.closest('[data-rl]');if(!b)return;snap();S.reqLeave.splice(+b.dataset.rl,1);commit()});
