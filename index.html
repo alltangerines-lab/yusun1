@@ -2673,6 +2673,8 @@ body:not([data-page="main"]) #v-grade .g-side{display:none !important}
       <div id="gi-owner" class="stack" style="display:grid;gap:6px">
         <label class="f" for="gi-emails">초대할 선생님 구글 계정 <span class="hint">여러 명은 줄을 바꾸거나 쉼표로</span><textarea id="gi-emails" rows="2" placeholder="kim@school.kr&#10;lee@gmail.com"></textarea></label>
         <button type="button" class="btn small" id="gi-send" style="justify-self:start">초대하기</button>
+        <button type="button" class="btn small" id="gi-rt-open" style="justify-self:start">동학년 빼기</button>
+        <div id="gi-rt" class="stack" style="display:grid;gap:6px" hidden></div>
       </div>
       <div class="row"><input type="text" id="gi-link" readonly aria-label="초대 링크" style="flex:1;font-size:12px"><button type="button" class="btn small" id="gi-copy">초대 링크 복사</button></div>
       <p class="hint" style="margin:0">초대한 선생님께 이 링크를 메신저로 보내면, 링크를 눌러 바로 우리 학년 공간에 들어와요. 이 주소 하나로 다른 학교 선생님도 각자 새 학년 공간을 만들어 쓸 수 있어요.</p>
@@ -3073,7 +3075,7 @@ body:not([data-page="main"]) #v-grade .g-side{display:none !important}
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = 'b85ec688ed6731ef921fe78fef426493a068de7d', R = 'alltangerines-lab/yusun1';
+  var SHA = 'ac63755764715a12bcfea1b3e341435c567ef6d3', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
