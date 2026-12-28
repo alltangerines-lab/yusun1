@@ -5068,6 +5068,41 @@ $('#gi-send').onclick = async () => {
   } catch (e){ toast(String((e && e.message) || e).replace(/^.*missing:\s*/, '').slice(0, 120)); }
   finally { b.disabled = false; }
 };
+/* 동학년 빼기: 학년 공간에서 빼고, 지난 학년도 보관함은 계속 볼 수 있게 해요 */
+$('#gi-rt-open').onclick = async () => {
+  const box = $('#gi-rt'); if (!box.hidden){ box.hidden = true; return; }
+  box.hidden = false; box.innerHTML = '<p class="hint" style="margin:0">동학년 선생님을 찾는 중…</p>';
+  try {
+    const list = await window.__gasCall('gradeMembers');
+    box.innerHTML = list.length ? `<p class="hint" style="margin:0">뺄 선생님을 고르세요. 빠진 선생님은 우리 학년 공간에 더 못 들어오지만, <b>지난 학년도 보관함</b>은 설정에서 계속 열어 볼 수 있어요.</p>`
+      + list.map((m, i) => `<label class="row" for="gi-rt-${i}"><input type="checkbox" id="gi-rt-${i}" data-rtem="${esc(m.email)}"> <span>${esc(m.name || '')} <span class="hint">${esc(m.email)}</span></span></label>`).join('')
+      + '<div class="row"><button type="button" class="btn small danger" id="gi-rt-go">고른 선생님 빼기</button></div>'
+      : '<p class="hint" style="margin:0">함께 쓰는 동학년 선생님이 없어요.</p>';
+  } catch (e){ box.innerHTML = `<p class="hint" style="margin:0">${esc(String((e && e.message) || e).replace(/^.*missing:\s*/, '').slice(0, 120))}</p>`; }
+};
+$('#gi-rt').addEventListener('click', async e => {
+  const b = e.target.closest('#gi-rt-go'); if (!b) return;
+  const ems = $$('#gi-rt [data-rtem]').filter(x => x.checked).map(x => x.dataset.rtem);
+  if (!ems.length){ toast('뺄 선생님을 골라 주세요.'); return; }
+  if (!twoStep(b, `${ems.length}명을 학년 공간에서 뺄까요?`)) return;
+  b.disabled = true; b.textContent = '빼는 중…';
+  const run = async force => window.__gasCall('retireMembers', ems, !!force);
+  try {
+    let r;
+    try { r = await run(false); }
+    catch (er){ if (!/noarc/.test(String((er && er.message) || er))) throw er; b.disabled = false; b.textContent = '보관함 없이 그냥 빼기'; setTimeout(() => { b.id = 'gi-rt-force'; }, 0); toast('아직 보관한 학년도가 없어요. 먼저 아래 "새 학년도 시작하기"로 보관하면 그 선생님들도 지난 기록을 볼 수 있어요.'); return; }
+    $('#gi-rt').hidden = true;
+    toast(`${r.ok.length}명을 뺐어요.${r.archived ? ' 지난 학년도 보관함은 계속 볼 수 있어요.' : ''}${r.bad.length ? ' 못 뺀 선생님: ' + r.bad.join(', ') : ''}`);
+  } catch (er){ b.disabled = false; b.textContent = '고른 선생님 빼기'; toast(String((er && er.message) || er).replace(/^.*missing:\s*/, '').slice(0, 120)); }
+});
+$('#gi-rt').addEventListener('click', async e => {
+  const b = e.target.closest('#gi-rt-force'); if (!b) return;
+  const ems = $$('#gi-rt [data-rtem]').filter(x => x.checked).map(x => x.dataset.rtem); if (!ems.length) return;
+  if (!twoStep(b, '지난 기록 없이 뺄까요?')) return;
+  b.disabled = true;
+  try { const r = await window.__gasCall('retireMembers', ems, true); $('#gi-rt').hidden = true; toast(`${r.ok.length}명을 뺐어요.`); }
+  catch (er){ b.disabled = false; toast(String((er && er.message) || er).replace(/^.*missing:\s*/, '').slice(0, 120)); }
+});
 $('#gi-copy').onclick = async () => {
   const v = $('#gi-link').value; if (!v) return;
   try { await navigator.clipboard.writeText(v); toast('초대 링크를 복사했어요.'); }
@@ -5082,6 +5117,7 @@ const APP_VERSION = '2.38';
 const CHANGELOG = [
   ['2.38', '12월 28일', [
     '학년 첨부파일 폴더: 이미 함께 쓰는 선생님께 "폴더가 공유되었어요" 메일이 자꾸 가지 않게 했어요. (Code.gs 새 버전 배포 필요)',
+    '설정 → 동학년 초대 칸에 [동학년 빼기]가 생겼어요. 빠진 선생님은 학년 공간에 못 들어오지만, 지난 학년도 보관함은 설정에서 계속 열어 볼 수 있어요. (Code.gs 새 버전 배포 필요)',
   ]],
   ['2.37', '12월 23일', [
     '학년 공간(넓은 화면): 왼쪽(오늘·넣기·우리 학년)과 오른쪽(참고사항·공지) 칸이 따로 움직여요. 왼쪽 일정이 길어져도 공지가 밀려 내려가지 않아요.',
@@ -8003,15 +8039,16 @@ async function arcList(){
   const by = {};
   try { const snap = await db.collection('archive').get(); snap.docs.forEach(d => { const m = d.data(); if (m && m.label) (by[m.label] = by[m.label] || {label:m.label}).g = Object.assign({key:d.id}, m); }); } catch (e){}
   if (S.uid) try { const s = await db.doc(ARCS()).get(); ((s.exists && s.data().list) || []).forEach(m => { if (m && m.label) (by[m.label] = by[m.label] || {label:m.label}).m = m; }); } catch (e){}
-  return Object.values(by).sort((a, b) => ((b.g || b.m).at || 0) - ((a.g || a.m).at || 0));
+  if (window.__GAS_MODE && window.__gasCall) try { ((await window.__gasCall('pastArchives')) || []).forEach(x => { if (x && x.label && !(by[x.label] && by[x.label].g)) (by[x.label] = by[x.label] || {label:x.label}).x = x; }); } catch (e){}
+  return Object.values(by).sort((a, b) => ((b.g || b.x || b.m).at || 0) - ((a.g || a.x || a.m).at || 0));
 }
 async function renderArcList(){
   const box = $('#arc-list'); if (!box) return;
   box.innerHTML = '<p class="hint" style="margin:0">보관함을 찾는 중…</p>';
   const list = await arcList(); ARC.list = list;
   box.innerHTML = list.length ? list.map((a, i) => {
-    const m = a.g || a.m; const when = m.at ? fmtMD(ymd(new Date(m.at))) : '';
-    const what = [a.g ? '학년 공간' : '', a.m ? '나의 공간' : ''].filter(Boolean).join(' · ');
+    const m = a.g || a.x || a.m; const when = m.at ? fmtMD(ymd(new Date(m.at))) : '';
+    const what = [a.g ? '학년 공간' : a.x ? `${a.x.gname || ''} 학년 공간(예전 동학년)`.trim() : '', a.m ? '나의 공간' : ''].filter(Boolean).join(' · ');
     const cur = S.arc && S.arc.label === a.label;
     return `<div class="arc-it"><b>${esc(a.label)}</b><span class="hint">${what}${when ? ' · ' + when + ' 보관' : ''}</span>${cur ? '<span class="chip">보는 중</span>' : `<button type="button" class="btn small" data-arc-open="${i}">열어 보기</button>`}</div>`;
   }).join('') : '<p class="hint" style="margin:0">아직 보관한 학년도가 없어요.</p>';
@@ -8026,8 +8063,9 @@ $('#arc-list').addEventListener('click', async e => {
     const docsObj = {}; let cut = '';
     const load = async (base, n) => { let j = ''; for (let i = 0; i < n; i++){ const sn = await db.doc(`${base}/${i}`).get(); if (!sn.exists) throw {code:'missing'}; j += sn.data().d || ''; } return JSON.parse(j); };
     if (a.g){ const o = await load(`archive/${a.g.key}/p`, a.g.parts); Object.assign(docsObj, o.docs || {}); cut = a.g.cut || cut; }
+    else if (a.x){ let j = ''; for (let i = 0; i < a.x.parts; i++){ const d = await window.__gasCall('pastArcPart', a.x.sid, `archive/${a.x.key}/p/${i}`); if (!d) throw {code:'missing'}; j += d.d || ''; } const o = JSON.parse(j); Object.assign(docsObj, o.docs || {}); cut = a.x.cut || cut; }
     if (a.m){ const o = await load(`${ARCS()}/${a.m.key}`, a.m.parts); Object.assign(docsObj, o.docs || {}); cut = cut || a.m.cut || ''; }
-    enterArc(a.label, docsObj, {g:!!a.g, m:!!a.m}, cut);
+    enterArc(a.label, docsObj, {g:!!(a.g || a.x), m:!!a.m}, cut);
     toast(`${a.label} 기록을 열었어요. 위 막대에서 지금으로 돌아갈 수 있어요.`);
   } catch (er){ b.disabled = false; b.textContent = '열어 보기'; toast('보관함을 열지 못했어요. 잠시 뒤 다시 눌러 주세요.'); }
 });
