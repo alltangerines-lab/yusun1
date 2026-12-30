@@ -799,7 +799,8 @@ function renderStrip(){
   items.filter(x => !x.hidden || isCur(x)).forEach(x => {
     if (!custom && prevBase && !x.base) h += '<span class="stab-sep"></span>';
     prevBase = x.base;
-    h += `<a class="stab" href="#${esc(x.href)}" data-ren="${esc(x.key)}" title="두 번 누르거나 오른쪽 클릭하면 이름을 바꿔요" ${isCur(x) ? 'aria-current="page"' : ''}>${esc(x.name)}</a>`;
+    const badge = x.key === 'survey' && sp === 'grade' ? svTodo().length : 0;
+    h += `<a class="stab" href="#${esc(x.href)}" data-ren="${esc(x.key)}" title="두 번 누르거나 오른쪽 클릭하면 이름을 바꿔요" ${isCur(x) ? 'aria-current="page"' : ''}>${esc(x.name)}${badge ? ` <span class="tab-badge" title="내가 아직 답하지 않은 수요조사">${badge}</span>` : ''}</a>`;
   });
   if (sp === 'grade' ? S.canWrite : (S.uid && !S.arc)) h += '<button type="button" class="stab add" data-act="newtab">+ 새 탭</button>';
   if (S.uid) h += '<button type="button" class="stab add ta-open" data-act="tabarrange" title="탭 숨기기·순서 바꾸기">탭 정리</button>';
@@ -828,7 +829,7 @@ function renderPageHead(){
   if (S.page === 'tab'){ const t = S.tabs.find(x => x.id === S.tabId); title = t ? t.name : `${g} 탭`; }
   else if (S.page !== 'main'){ const p = GPAGES.find(x => x[2] === S.page); title = `${g} · ${p ? pgName('grade', p[0], p[1]) : ''}${S.page === 'links' && S.linkSubj && S.linkSubj !== 'all' ? ' · ' + subjName(S.linkSubj) : ''}`; }
   $('#g-heading').textContent = title;
-  if (S.page === 'main'){ const t = termCountdown(); $('#g-desc').innerHTML = t; $('#g-desc').classList.toggle('cd', !!t); }
+  if (S.page === 'main'){ const n = svTodo().length; const t = (n ? `<a class="cd-i sv-due" href="#survey">답할 수요조사 <b>${n}개</b> →</a>` : '') + termCountdown(); $('#g-desc').innerHTML = t; $('#g-desc').classList.toggle('cd', !!t); }
   else { $('#g-desc').textContent = PAGE_DESC[S.page] || ''; $('#g-desc').classList.remove('cd'); }
 }
 
@@ -2437,8 +2438,8 @@ function startListening(){
   listen(db.doc('grade/units'), 'gunits', snap => { if (busy('grade/units')) return; S.gunits = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {}; renderLinks(); });
   listen(db.doc('grade/memo'), 'gmemo', snap => { S.gmemo = snap.exists ? snap.data() : {}; renderGMemo(); });
   listen(db.collection('budget'), 'budget', snap => { S.budG = docs(snap); if (S.page === 'budget' && S.space === 'grade') BUD.g.render(); if (S.space === 'me' && S.meTab === 'budget') BUD.m.render(); });
-  listen(db.collection('surveys'), 'surveys', snap => { S.surveys = docs(snap); renderSurvey(); });
-  listen(db.collection('surveyv'), 'surveyv', snap => { S.surveyv = docs(snap); renderSurvey(); });
+  listen(db.collection('surveys'), 'surveys', snap => { S.surveys = docs(snap); renderSurvey(); svBadges(); });
+  listen(db.collection('surveyv'), 'surveyv', snap => { S.surveyv = docs(snap); renderSurvey(); svBadges(); });
   listen(db.doc('grade/banpy'), 'banpy', snap => { if (!busy('grade/banpy')) S.banpy = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {}; renderBanpy(); });
   listen(db.collection('roster'), 'roster', snap => {
     const m = {}; docs(snap).forEach(d => { m[d.id] = d; });
@@ -5175,6 +5176,8 @@ const APP_VERSION = '2.39';
 const CHANGELOG = [
   ['2.39', '12월 30일', [
     '학년 공간에 "수요조사" 탭이 생겼어요. 부장님이 조사를 만들면 담임마다 자기 반 학생 칸만 누르고, 반별·학년 합계가 저절로 모여요. 집계표·학생별 응답을 한글 표로 복사할 수 있어요.',
+    '내가 아직 답하지 않은 수요조사가 있으면 학년 공간 "수요조사" 탭에 숫자가 뜨고, 오늘 화면 위쪽에 "답할 수요조사 ○개 →"가 보여요.',
+    '수요조사: "선생님별" 조사도 만들 수 있어요. 선생님마다 자기 줄에 답하고(전담 선생님 포함), 합계와 누가 뭐라고 답했는지 한눈에 보여요.',
     '수요조사: 한 조사에 질문을 여러 개 넣을 수 있어요 (예: 신청/미신청 + 옷 사이즈). 질문 틀을 누르면 학생 칸에서 어떻게 보이는지 미리 보여 줘요.',
     '협의·공지: [끝남]을 누르면 첫 화면에서 빠지고, 협의·공지 탭 아래 "끝난 공지"에 모여요.',
     '학년 명부에 [전입·전출]이 생겼어요. 전입 학생을 넣고 전출을 표시하면 반별 인원(남·여·계)이 저절로 바뀌고, 기록이 날짜순으로 남아요.',
@@ -6963,6 +6966,7 @@ function renderSurvey(){
   if (!SV.cls) SV.cls = my && my <= ROS_MAXC() ? my : 1;
   const nC = ROS_MAXC();
   const left = list.length ? list.map(sv => {
+    if (svIsT(sv)) return `<button type="button" class="sv-it ${SV.sel === sv.id ? 'on' : ''}" data-svsel="${esc(sv.id)}"><b>${esc(sv.title)}</b><span class="hint"><span class="chip">선생님별</span> ${sv.due ? `${mdShort(sv.due)}까지 · ` : ''}응답 ${svTGot(sv)}명</span></button>`;
     let done = 0, got = 0, tot = 0;
     for (let n = 1; n <= nC; n++){ const s = svDoneN(sv, n); got += s.got; tot += s.total; if (svVal(sv.id, n).done) done++; }
     const late = sv.due && sv.due < ymd(today()) && done < nC;
@@ -6970,7 +6974,11 @@ function renderSurvey(){
   }).join('') : '<p class="empty">아직 수요조사가 없어요. "+ 새 수요조사"로 만들어 보세요.</p>';
   const sv = list.find(x => x.id === SV.sel);
   let right = '';
-  if (sv){
+  if (sv && svIsT(sv)){
+    const can = S.canWrite;
+    right = `<div class="sv-head"><div><h3>${esc(sv.title)}</h3>${sv.note ? `<p class="hint" style="margin:2px 0 0;white-space:pre-wrap">${esc(sv.note)}</p>` : ''}<p class="hint" style="margin:2px 0 0">선생님별 · 질문 ${svQs(sv).length}개${sv.due ? ` · ${fmtMD(sv.due)}까지` : ''}</p></div><span class="grow"></span>
+      <button type="button" class="btn small" data-svact="tcopy">표 복사</button>${can ? `${IC_E('data-svact="edit"', '고치기')}${IC_X('data-svact="del"', false, '조사 지우기')}` : ''}</div>${svTRender(sv, can)}`;
+  } else if (sv){
     const qs = svQs(sv), T = svSumRows(sv);
     const sum = `<div class="tablewrap"><table class="sv-sum"><thead>${T.head.length > 1 ? `<tr>${svHeadGroups(T.head[0]).map(([c, n], i) => `<th colspan="${n}" ${i === 0 || c === '다 답함' || c === '인원' ? 'rowspan="2"' : ''}>${esc(c)}</th>`).join('')}</tr><tr>${T.head[1].map((c, i) => T.head[0][i] === '반' || T.head[0][i] === '다 답함' || T.head[0][i] === '인원' ? '' : `<th>${esc(c)}</th>`).join('')}</tr>` : `<tr>${T.head[0].map(c => `<th>${esc(c)}</th>`).join('')}</tr>`}</thead><tbody>${T.rows.map((r, i) => `<tr class="${i === T.rows.length - 1 ? 'tot' : ''}">${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
     const st = activeStu(SV.cls), vv = svVal(sv.id, SV.cls), v = vv.vals || {};
@@ -6994,7 +7002,53 @@ function renderSurvey(){
       : `<p class="empty">${esc(clsLabel(SV.cls + '반'))} 학년 명부가 비어 있어요. "명부" 탭에서 먼저 넣어 주세요.</p>`}`;
   }
   box.innerHTML = `<div class="sv-wrap"><div class="sv-list">${left}</div><div class="sv-main">${right}</div></div>`;
+  if (sv && svIsT(sv)) resolveNames();
 }
+/* 선생님별 조사: 선생님마다 자기 줄을 채워요 */
+const svIsT = sv => sv.target === 'tch';
+const svTRows = sv => { const pre = sv.id + '_u'; const r = (S.surveyv || []).filter(x => x.id.startsWith(pre) && x.uid); if (S.uid && !r.some(x => x.uid === S.uid)) r.unshift({id:pre + S.uid, uid:S.uid, vals:{}, me:true}); return r.sort((a, b) => (b.uid === S.uid) - (a.uid === S.uid)); };
+const svTGot = sv => svTRows(sv).filter(r => svQs(sv).some(q => svHas((r.vals || {})[q.id]))).length;
+function svTSaveMine(sv, fn){
+  const id = `${sv.id}_u${S.uid}`;
+  S.surveyv = S.surveyv || [];
+  let d = S.surveyv.find(x => x.id === id);
+  if (!d){ d = {id, sv:sv.id, uid:S.uid, vals:{}}; S.surveyv.push(d); }
+  d.vals = Object.assign({}, d.vals || {}); fn(d.vals);
+  queueSet('surveyv/' + id, () => ({sv:sv.id, uid:S.uid, vals:d.vals, updatedAt:Date.now()}), true);
+}
+function svTSumRows(sv){
+  const qs = svQs(sv), rows = svTRows(sv).filter(r => !r.me);
+  const head1 = [''], head2 = [''], r = ['전체'];
+  qs.forEach(q => { const cols = q.kind === 'num' ? ['합계'] : q.kind === 'text' ? ['적은 사람'] : q.opts; cols.forEach((c, i) => { head1.push(i === 0 ? (q.label || '질문') : ''); head2.push(c); });
+    const vs = rows.map(x => (x.vals || {})[q.id]).filter(svHas);
+    if (q.kind === 'num') r.push(vs.reduce((a, b) => a + (Number(b) || 0), 0)); else if (q.kind === 'text') r.push(vs.length); else q.opts.forEach(o => r.push(vs.filter(v => v === o).length)); });
+  head1.push('응답'); head2.push(''); r.push(svTGot(sv));
+  return {head:qs.length > 1 ? [head1, head2] : [head2.map((h, i) => i === 0 ? '' : h || head1[i])], rows:[r]};
+}
+function svTRender(sv, can){
+  const qs = svQs(sv), T = svTSumRows(sv), rows = svTRows(sv);
+  const head = T.head.length > 1 ? `<tr>${svHeadGroups(T.head[0]).map(([c, n], i) => `<th colspan="${n}" ${i === 0 || c === '응답' ? 'rowspan="2"' : ''}>${esc(c)}</th>`).join('')}</tr><tr>${T.head[1].map((c, i) => i === 0 || T.head[0][i] === '응답' ? '' : `<th>${esc(c)}</th>`).join('')}</tr>` : `<tr>${T.head[0].map(c => `<th>${esc(c)}</th>`).join('')}</tr>`;
+  const sum = `<div class="tablewrap"><table class="sv-sum"><thead>${head}</thead><tbody>${T.rows.map(r => `<tr class="tot">${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const cell = (r, q) => {
+    const x = (r.vals || {})[q.id], mine = r.uid === S.uid && can, a = `data-svtq="${esc(q.id)}"`;
+    if (!mine) return esc(x ?? '');
+    if (q.kind === 'num') return `<input type="number" inputmode="decimal" class="sv-num" ${a} value="${esc(x ?? '')}" aria-label="내 ${esc(q.label || '')}">`;
+    if (q.kind === 'text') return `<input type="text" class="sv-txt" ${a} value="${esc(x ?? '')}" aria-label="내 ${esc(q.label || '')}">`;
+    return `<div class="sv-ops">${q.opts.map(o => `<button type="button" class="sv-op ${x === o ? 'on' : ''}" ${a} data-svto="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  };
+  return `${sum}<p class="hint" style="margin:0">선생님마다 <b>자기 줄</b>만 채워요. 다른 선생님 답은 볼 수만 있어요.</p>
+    <div class="tablewrap"><table class="sv-tbl sv-ttbl"><thead><tr><th>선생님</th>${qs.map(q => `<th>${esc(q.label || '응답')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.uid === S.uid ? 'me' : ''}"><td>${r.uid === S.uid ? '<b>나</b>' : author(r.uid)}</td>${qs.map(q => `<td>${cell(r, q)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+/* 내가 아직 답하지 않은 조사: 선생님별은 내 줄이 비어 있을 때, 학생별은 우리 반이 아직 '다 했어요'가 아닐 때 */
+function svTodo(){
+  if (!S.uid) return [];
+  const my = clsNo((S.profile || {}).myClass), nC = ROS_MAXC();
+  return svList().filter(sv => {
+    if (svIsT(sv)) return !svQs(sv).some(q => svHas(((((S.surveyv || []).find(x => x.id === `${sv.id}_u${S.uid}`) || {}).vals) || {})[q.id]));
+    return !isJD() && my && my <= nC && activeStu(my).length && !svVal(sv.id, my).done;
+  });
+}
+function svBadges(){ try { renderStrip(); if (S.space === 'grade' && S.page === 'main') renderPageHead(); } catch (e){} }
 function svSaveVals(sid, n, fn){
   const id = `${sid}_c${n}`;
   S.surveyv = S.surveyv || [];
@@ -7015,11 +7069,13 @@ function svDraftRender(){
   }).join('') : '<p class="hint" style="margin:0">아래 단추를 눌러 질문을 넣어 주세요. 여러 개 넣을 수 있어요. (예: 신청 / 미신청 + 옷 사이즈)</p>';
   $('#svf-tpl').innerHTML = SV_TPL.map(t => `<button type="button" class="svtpl" data-svtpl="${t.k}"><b>+ ${esc(t.name)}</b><span class="sv-pv">${t.kind === 'num' ? '<span class="sv-pv-in">3</span>' : t.kind === 'text' ? '<span class="sv-pv-in wide">짧은 글</span>' : t.k === 'pick' ? '<span class="sv-op on">가</span><span class="sv-op">나</span><span class="sv-op">다</span>' : t.opts.slice(0, 3).map((o, j) => `<span class="sv-op ${j === 0 ? 'on' : ''}">${esc(o)}</span>`).join('') + (t.opts.length > 3 ? '<small>…</small>' : '')}</span></button>`).join('');
 }
+function svTargetRender(){ $$('#svf-target [data-svtg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.svtg === SV.target)); }
 function svOpenForm(sv){
   SV.edit = sv ? sv.id : null;
   $('#svf-h').textContent = sv ? '수요조사 고치기' : '새 수요조사';
   $('#svf-title').value = sv ? sv.title : ''; $('#svf-due').value = sv ? (sv.due || '') : ''; $('#svf-note').value = sv ? (sv.note || '') : '';
   SV.draft = sv ? JSON.parse(JSON.stringify(svQs(sv))) : [];
+  SV.target = sv && sv.target === 'tch' ? 'tch' : 'stu'; svTargetRender();
   SV.legacy = !!(sv && !(sv.qs && sv.qs.length));
   svDraftRender();
   $('#sv-form').hidden = false; $('#svf-title').focus();
@@ -7027,9 +7083,10 @@ function svOpenForm(sv){
 function wireSurvey(){
   $('#sv-new').onclick = () => { if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; } svOpenForm(null); };
   $('#svf-cancel').onclick = () => { $('#sv-form').hidden = true; };
+  $('#svf-target').addEventListener('click', e => { const b = e.target.closest('[data-svtg]'); if (!b) return; if (SV.edit && b.dataset.svtg !== SV.target && (S.surveyv || []).some(x => x.id.startsWith(SV.edit + '_'))){ toast('이미 답이 있는 조사는 대상을 바꿀 수 없어요. 새로 만들어 주세요.'); return; } SV.target = b.dataset.svtg; svTargetRender(); });
   $('#svf-tpl').addEventListener('click', e => {
     const b = e.target.closest('[data-svtpl]'); if (!b) return;
-    if (SV.draft.length >= 6){ toast('질문은 6개까지 넣을 수 있어요.'); return; }
+    if (SV.draft.length >= 8){ toast('질문은 8개까지 넣을 수 있어요.'); return; }
     const t = SV_TPL.find(x => x.k === b.dataset.svtpl);
     SV.draft.push({id:'q' + rid(), label:t.label, kind:t.kind, opts:t.opts.slice()}); svDraftRender();
     const ins = $$('#svf-qs [data-svqf="label"]'); const last = ins[ins.length - 1]; if (last && !last.value) last.focus();
@@ -7049,7 +7106,7 @@ function wireSurvey(){
     const bad = qs.findIndex(q => q.kind === 'choice' && q.opts.length < 2);
     if (bad >= 0){ toast(`${bad + 1}번 질문의 고를 것을 두 개 이상 적어 주세요.`); return; }
     qs.forEach((q, i) => { if (!q.label) q.label = qs.length === 1 ? title : `질문 ${i + 1}`; });
-    const d = {title, due:$('#svf-due').value || '', note:$('#svf-note').value.trim()};
+    const d = {title, due:$('#svf-due').value || '', note:$('#svf-note').value.trim(), target:SV.target === 'tch' ? 'tch' : 'stu'};
     try {
       if (SV.edit){
         const old = svList().find(x => x.id === SV.edit);
@@ -7069,11 +7126,14 @@ function wireSurvey(){
     const it = e.target.closest('[data-svsel]'); if (it){ SV.sel = it.dataset.svsel; renderSurvey(); return; }
     const c = e.target.closest('[data-svc]'); if (c){ SV.cls = +c.dataset.svc; renderSurvey(); return; }
     const sv = svList().find(x => x.id === SV.sel); if (!sv) return;
+    const to = e.target.closest('[data-svto]');
+    if (to){ if (!S.canWrite || !S.uid) return; const q = svQs(sv).find(x => x.id === to.dataset.svtq); if (!q) return; const o = to.dataset.svto; svTSaveMine(sv, v => { if (v[q.id] === o) delete v[q.id]; else v[q.id] = o; }); renderSurvey(); return; }
     const op = e.target.closest('[data-svo]');
     if (op){ if (!S.canWrite) return; const k = op.dataset.svk, o = op.dataset.svo, q = svQs(sv).find(x => x.id === op.dataset.svq); if (!q) return; svSaveVals(sv.id, SV.cls, d => { svSet(sv, d.vals, k, q, svGet(sv, d.vals, k, q) === o ? undefined : o); }); renderSurvey(); return; }
     const b = e.target.closest('[data-svact]'); if (!b) return;
     const act = b.dataset.svact, nC = ROS_MAXC(), qs = svQs(sv);
     if (act === 'copy'){ const T = svSumRows(sv); copyTable(T.head.concat(T.rows)); return; }
+    if (act === 'tcopy'){ const tb = $('.sv-ttbl', box); const rows = [['선생님', ...qs.map(q => q.label || '응답')]].concat(svTRows(sv).map((r, i) => { const tr = tb && tb.tBodies[0].rows[i]; return [tr ? tr.cells[0].textContent.trim() : '', ...qs.map(q => (r.vals || {})[q.id] ?? '')]; })); const T = svTSumRows(sv); copyTable(rows.concat([[]], T.head, T.rows), '선생님별 응답과 합계를 복사했어요.'); return; }
     if (act === 'copyall'){
       const rows = [['반', '번호', '이름', ...qs.map(q => q.label || '응답')]];
       for (let n = 1; n <= nC; n++){ const v = svVal(sv.id, n).vals || {}; activeStu(n).forEach(s => rows.push([clsLabel(n + '반'), s.no ?? '', s.name || '', ...qs.map(q => svGet(sv, v, s.key, q) ?? '')])); }
@@ -7083,7 +7143,7 @@ function wireSurvey(){
     if (act === 'edit'){ svOpenForm(sv); return; }
     if (act === 'del'){
       if (!twoStep(b, '응답까지 지울까요?')) return;
-      try { await S.db.doc('surveys/' + sv.id).delete(); for (let n = 1; n <= nC; n++) if (svVal(sv.id, n).id) await S.db.doc(`surveyv/${sv.id}_c${n}`).delete(); toast('지웠어요.'); } catch (er){ wErr(er, true); }
+      try { await S.db.doc('surveys/' + sv.id).delete(); for (const x of (S.surveyv || []).filter(x => x.id.startsWith(sv.id + '_'))) await S.db.doc('surveyv/' + x.id).delete(); toast('지웠어요.'); } catch (er){ wErr(er, true); }
       return;
     }
     if (act === 'done'){ svSaveVals(sv.id, SV.cls, d => { d.done = !d.done; }); renderSurvey(); toast(svVal(sv.id, SV.cls).done ? `${clsLabel(SV.cls + '반')} 마침으로 표시했어요.` : '마침을 풀었어요.'); return; }
@@ -7097,6 +7157,8 @@ function wireSurvey(){
       svSaveVals(sv.id, SV.cls, d => { st.forEach(s => { if (!svHas(svGet(sv, d.vals, s.key, q))) svSet(sv, d.vals, s.key, q, o); }); });
       renderSurvey(); toast(`${q.label || '질문'} 빈 칸을 모두 "${o}"(으)로 채웠어요.`); return;
     }
+    const ti = e.target.closest('input[data-svtq]');
+    if (ti){ const q = svQs(sv).find(x => x.id === ti.dataset.svtq); if (!q) return; const val = ti.value.trim(); svTSaveMine(sv, v => { if (val === '') delete v[q.id]; else v[q.id] = q.kind === 'num' ? Number(val) : val; }); return; }
     const inp = e.target.closest('input[data-svk]'); if (!inp) return;
     const k = inp.dataset.svk, q = svQs(sv).find(x => x.id === inp.dataset.svq), val = inp.value.trim(); if (!q) return;
     svSaveVals(sv.id, SV.cls, d => { svSet(sv, d.vals, k, q, val === '' ? undefined : (q.kind === 'num' ? Number(val) : val)); });
