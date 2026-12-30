@@ -652,7 +652,7 @@ async function removeImg(key, i){
 function openLightbox(src){ if (!src) return; $('#lb-img').src = src; $('#lightbox').hidden = false; }
 
 /* ---------- pages (tabs) ---------- */
-const GPAGES = [['grade','오늘','main'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster']];
+const GPAGES = [['grade','오늘','main'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster'],['survey','수요조사','survey'],['banpy','반편성','banpy']];
 const MPAGES = [['me','학급일지','day'],['me-plan','수업 계획','plan'],['me-eval','평가','eval'],['me-roster','학생명부','roster'],['me-todo','할 일','todo'],['me-stu','학생별','stu'],['me-cns','상담일지','cns'],['me-att','출석부','att'],['me-sheet','체크리스트','sheet'],['me-tt','시간표','tt'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const JPAGES = [['me','수업일지','jday'],['me-jprog','진도표','jprog'],['me-jcls','반별 명렬','jcls'],['me-jtt','시간표·시수','jtt'],['me-todo','할 일','todo'],['me-cns','상담일지','cns'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const isJD = () => !!(S.profile && S.profile.role === 'jd');
@@ -722,7 +722,7 @@ function applyRoute(r){
   placeTabCard();
   renderStrip(); renderPageHead();
   if (space === 'me') renderMe();
-  else { renderCal(); renderDay(); if (page === 'tab') renderTabPage(); if (page === 'ops') renderOps(); if (page === 'lessons') renderLessons(); if (page === 'links' || page === 'main') renderLinks(); if (page === 'notices' || page === 'main'){ renderNotices(); resolveNames(); } if (page === 'budget' && BUD.g) BUD.g.render(); if (page === 'roster' && ROS.g) ROS.g.render(); }
+  else { renderCal(); renderDay(); if (page === 'tab') renderTabPage(); if (page === 'ops') renderOps(); if (page === 'lessons') renderLessons(); if (page === 'survey') renderSurvey(); if (page === 'banpy') renderBanpy(); if (page === 'links' || page === 'main') renderLinks(); if (page === 'notices' || page === 'main'){ renderNotices(); resolveNames(); } if (page === 'budget' && BUD.g) BUD.g.render(); if (page === 'roster' && ROS.g) ROS.g.render(); }
   if (changed) window.scrollTo(0, 0);
 }
 /* 순서 옮기기: ↑↓ 한 칸, ⤒⤓ 맨 위·맨 아래 */
@@ -2431,6 +2431,9 @@ function startListening(){
   listen(db.doc('grade/units'), 'gunits', snap => { if (busy('grade/units')) return; S.gunits = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {}; renderLinks(); });
   listen(db.doc('grade/memo'), 'gmemo', snap => { S.gmemo = snap.exists ? snap.data() : {}; renderGMemo(); });
   listen(db.collection('budget'), 'budget', snap => { S.budG = docs(snap); if (S.page === 'budget' && S.space === 'grade') BUD.g.render(); if (S.space === 'me' && S.meTab === 'budget') BUD.m.render(); });
+  listen(db.collection('surveys'), 'surveys', snap => { S.surveys = docs(snap); renderSurvey(); });
+  listen(db.collection('surveyv'), 'surveyv', snap => { S.surveyv = docs(snap); renderSurvey(); });
+  listen(db.doc('grade/banpy'), 'banpy', snap => { if (!busy('grade/banpy')) S.banpy = snap.exists ? JSON.parse(JSON.stringify(snap.data())) : {}; renderBanpy(); });
   listen(db.collection('roster'), 'roster', snap => {
     const m = {}; docs(snap).forEach(d => { m[d.id] = d; });
     Object.keys(S.rosG || {}).forEach(k => { if (busy('roster/' + k)) m[k] = S.rosG[k]; });
@@ -2438,6 +2441,7 @@ function startListening(){
     if (S.profileLoaded) rosterAutoSync('grade');
     if (S.page === 'roster' && S.space === 'grade') ROS.g.render();
     if (S.space === 'me' && S.meTab === 'roster') ROS.m.render();
+    renderSurvey(); renderBanpy();
   });
   listen(db.collection('tabs'), 'tabs', snap => { S.tabs = docs(snap); renderStrip(); renderTabList(); renderTabPage(); });
   if (S.page === 'tab') listenRows();
@@ -4200,7 +4204,7 @@ function makeRoster(key){
   root.innerHTML = `${g ? `<div class="ros-cls seg" role="group" aria-label="반 고르기"></div>` : ''}
     <div class="ros-bar"><span class="ros-count hint"></span><span class="grow"></span>
       ${g ? '' : '<button type="button" class="btn small" data-b="from-grade">학년 명부에서 우리 반 가져오기</button>'}
-      <button type="button" class="btn small primary" data-b="add">+ 학생 추가</button>
+      ${g ? '<button type="button" class="btn small" data-b="moves">전입·전출</button>' : ''}<button type="button" class="btn small primary" data-b="add">+ 학생 추가</button>
       <details class="ros-cols"><summary class="btn small">칸 정리</summary><div class="ros-colpick"></div></details>
       <button type="button" class="btn small" data-b="csv">${g ? '이 반 CSV' : 'CSV로 받기'}</button>${g ? '<button type="button" class="btn small" data-b="csv-all">학년 전체 CSV</button>' : ''}</div>
     <details class="ros-paste"><summary>스프레드시트에서 붙여넣기</summary>
@@ -4211,7 +4215,7 @@ function makeRoster(key){
         <span class="grow"></span><button type="button" class="btn small primary" data-b="import">명부에 넣기</button></div>
       <p class="hint ros-info"></p>
     </details>
-    <p class="hint ros-selinfo" style="margin:0;min-height:1em"></p>
+    ${g ? '<div class="ros-moves" hidden></div>' : ''}<p class="hint ros-selinfo" style="margin:0;min-height:1em"></p>
     <div class="ros-table"></div>
     <p class="hint" style="margin:0">스프레드시트처럼 끌어서 여러 칸을 고르고 Ctrl+C로 복사, 칸에서 Ctrl+V로 여러 줄을 한 번에 붙여요. 제목 칸을 누르면 열 전체, 칸 안에서 Ctrl+A를 두 번 누르면 표 전체를 골라요.</p>
     <div class="row ros-extra-add"><input type="text" id="ros-${key}-newcol" placeholder="열 더하기 (예: 방과후, 알레르기)" style="max-width:240px" aria-label="새 열 이름"><button type="button" class="btn small" data-b="addcol">열 추가</button></div>
@@ -4237,11 +4241,13 @@ function makeRoster(key){
       }
       const sm = $('.ros-cols summary', root); sm.textContent = h0.size ? `칸 정리 (숨긴 칸 ${[...h0].filter(f => allCols(ex0).some(c => c.f === f)).length}개)` : '칸 정리'; }
     if (g){
-      $('.ros-cls', root).innerHTML = Array.from({length:nCls()}, (_, i) => { const n = i + 1, c = (((S.rosG || {})['c' + n] || {}).students || []).length; return `<button type="button" data-cls="${n}" aria-pressed="${curCls() === n}">${esc(clsLabel(n + '반'))} <small>${c}명</small></button>`; }).join('');
+      $('.ros-cls', root).innerHTML = Array.from({length:nCls()}, (_, i) => { const n = i + 1, c = (((S.rosG || {})['c' + n] || {}).students || []).filter(s => !s.outDate).length; return `<button type="button" data-cls="${n}" aria-pressed="${curCls() === n}">${esc(clsLabel(n + '반'))} <small>${c}명</small></button>`; }).join('');
     }
     const {students, extra} = get();
-    const m = students.filter(s => s.sex === '남').length, f = students.filter(s => s.sex === '여').length;
-    $('.ros-count', root).textContent = `${g ? clsLabel(curCls() + '반') + ' · ' : ''}${students.length}명${m || f ? ` (남 ${m} · 여 ${f})` : ''}`;
+    const actS = students.filter(s => !s.outDate), outN = students.length - actS.length;
+    const m = actS.filter(s => s.sex === '남').length, f = actS.filter(s => s.sex === '여').length;
+    $('.ros-count', root).textContent = `${g ? clsLabel(curCls() + '반') + ' · ' : ''}${actS.length}명${m || f ? ` (남 ${m} · 여 ${f})` : ''}${outN ? ` · 전출 ${outN}` : ''}`;
+    if (g) renderMoves();
     $$('[data-b="add"], [data-b="import"], [data-b="addcol"], [data-b="from-grade"]', root).forEach(b => { b.disabled = !can(); });
     const wrong = students.filter(s => s.guardian && !s.prev && /반$|^\d\s*[-–]\s*\d{1,2}$/.test(String(s.guardian).trim()));
     let fixBar = $('.ros-fix', root);
@@ -4254,11 +4260,31 @@ function makeRoster(key){
     const vc = vcols(extra), ws = vc.map(c => colW(students, c));
     const head = vc.map((c, i) => c.ex < 0 ? `<th data-col="${i}" title="눌러서 열 전체 고르기">${c.n}</th>` : `<th class="ex" data-col="${i}">${esc(c.n)}${can() ? `<button type="button" class="x" data-b="delcol" data-ex="${c.ex}" aria-label="${esc(c.n)} 열 지우기">×</button>` : ''}</th>`).join('');
     const cell = (s, f, v, cls, r, c) => (!g && f === 'name') ? `<td class="${cls || ''} nmb" data-r="${r}" data-c="${c}"><button type="button" class="ros-nm" data-b="card" data-no="${esc(s.no ?? '')}" title="눌러서 오른쪽에 학생 카드 보기" style="min-width:${ws[c]}ch">${esc(v || '') || '<span class="hint">이름 없음</span>'}</button></td>` : `<td class="${cls || ''}" data-r="${r}" data-c="${c}"><input type="text" id="rf-${key}-${s.id}-${f}" data-id="${esc(s.id)}" data-f="${esc(f)}" data-r="${r}" data-c="${c}" value="${esc(v ?? '')}" aria-label="${esc(s.name || s.no || '')} ${esc(f)}" autocomplete="off" style="width:${ws[c]}ch;min-width:0;text-align:${ws[c] <= 16 ? 'center' : 'left'}" ${dis}></td>`;
-    const body = students.map((s, r) => `<tr class="${!g && RC.open && S.selStu === s.no ? 'sel' : ''}">${vc.map((c, i) => cell(s, c.f, c.ex < 0 ? s[c.f] : (s.x || {})[c.n], c.ex < 0 ? 'f-' + c.f : '', r, i)).join('')}<td class="act">${can() ? `<button type="button" class="x" data-b="del" data-id="${esc(s.id)}" aria-label="학생 지우기">×</button>` : ''}</td></tr>`).join('');
+    const body = students.map((s, r) => `<tr class="${!g && RC.open && S.selStu === s.no ? 'sel' : ''}${s.outDate ? ' ros-out' : ''}">${vc.map((c, i) => cell(s, c.f, c.ex < 0 ? s[c.f] : (s.x || {})[c.n], c.ex < 0 ? 'f-' + c.f : '', r, i)).join('')}<td class="act">${s.outDate ? `<span class="chip warn" title="${esc(s.toSch || '')}">전출 ${esc(mdShort(s.outDate))}</span>` : s.inDate ? `<span class="chip acc">전입 ${esc(mdShort(s.inDate))}</span>` : ''}${can() ? `<button type="button" class="x" data-b="del" data-id="${esc(s.id)}" aria-label="학생 지우기">×</button>` : ''}</td></tr>`).join('');
     st.rows = students.length; st.cols = vc.length;
     $('.ros-table', root).innerHTML = students.length ? `<div class="tablewrap"><table class="ros"><thead><tr>${head}<th></th></tr></thead><tbody>${body}</tbody></table></div>`
       : `<p class="empty">${g ? clsLabel(curCls() + '반') + ' 명부가 비어 있어요. ' : '아직 명부가 없어요. '}스프레드시트에서 복사해 "붙여넣기"에 넣거나 "+ 학생 추가"를 눌러 주세요.</p>`;
     paint(); renderSyncBar();
+  }
+
+  /* 전입·전출 칸 (학년 명부) */
+  function renderMoves(){
+    const box = $('.ros-moves', root); if (!box || box.hidden) return;
+    const ae = document.activeElement; if (ae && box.contains(ae) && ae.matches('input[type=text]')) return;
+    const n = curCls(), d = get(), act = d.students.filter(s => !s.outDate && (s.name || s.no != null));
+    const sum = moveSummaryHtml(), log = moveLog();
+    const t = ymd(today()), dis = can() ? '' : 'disabled';
+    box.innerHTML = `<div class="mv-grid">
+      <div class="mv-sec"><b>전입 학생 넣기</b> <span class="hint">${esc(clsLabel(n + '반'))}</span>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><input type="text" class="mv-name" placeholder="이름" style="width:110px" ${dis} aria-label="전입 학생 이름"><select class="mv-sex" ${dis} aria-label="성별"><option value="">성별</option><option>남</option><option>여</option></select><input type="date" class="mv-indate" value="${t}" ${dis} aria-label="전입일"><input type="text" class="mv-from" placeholder="전 학교 (선택)" style="width:130px" ${dis} aria-label="전 학교"><button type="button" class="btn small primary" data-b="mv-in" ${dis}>전입 넣기</button></div></div>
+      <div class="mv-sec"><b>전출 처리</b> <span class="hint">${esc(clsLabel(n + '반'))}</span>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><select class="mv-who" ${dis} aria-label="전출 학생"><option value="">학생 고르기</option>${act.map(s => `<option value="${esc(s.id)}">${esc((s.no ?? '') + ' ' + (s.name || ''))}</option>`).join('')}</select><input type="date" class="mv-outdate" value="${t}" ${dis} aria-label="전출일"><input type="text" class="mv-to" placeholder="갈 학교 (선택)" style="width:130px" ${dis} aria-label="갈 학교"><button type="button" class="btn small" data-b="mv-out" ${dis}>전출 처리</button></div>
+        <p class="hint" style="margin:4px 0 0">전출한 학생은 명부에 흐리게 남고, 인원·수요조사·반편성에서 빠져요.</p></div>
+      <div class="mv-sec"><b>반별 인원</b> <button type="button" class="btn small" data-b="mv-copy">표 복사</button>
+        <div class="tablewrap"><table class="sv-sum"><thead><tr><th>반</th><th>남</th><th>여</th><th>계</th><th>전입</th><th>전출</th></tr></thead><tbody>${sum.map((r, i) => `<tr class="${i === sum.length - 1 ? 'tot' : ''}">${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+      <div class="mv-sec"><b>전입·전출 기록</b>
+        <ul class="mv-log">${log.length ? log.map(x => `<li><span class="mono">${esc(mdShort(x.d))}</span> <span class="chip ${x.t === 'in' ? 'acc' : 'warn'}">${x.t === 'in' ? '전입' : '전출'}</span> ${esc(clsLabel(x.n + '반'))} ${esc(x.s.name || '')}${x.t === 'in' && x.s.fromSch ? ` <span class="hint">← ${esc(x.s.fromSch)}</span>` : ''}${x.t === 'out' && x.s.toSch ? ` <span class="hint">→ ${esc(x.s.toSch)}</span>` : ''}${can() ? ` <button type="button" class="btn small" data-b="mv-undo" data-n="${x.n}" data-t="${x.t}" data-id="${esc(x.s.id || '')}">되돌리기</button>` : ''}</li>`).join('') : '<li class="hint">아직 기록이 없어요.</li>'}</ul></div>
+    </div>`;
   }
   /* ---- 우리 반 명부 ↔ 학년 명부 ---- */
   function renderSyncBar(){
@@ -4301,6 +4327,29 @@ function makeRoster(key){
     const act = b.dataset.b;
     const fields = extra => [...ROS_F.map(([f, n]) => [f, n]), ...extra.map(n => ['x:' + n, n])];
     const rowOf = (s, extra) => fields(extra).map(([f]) => f.startsWith('x:') ? (s.x || {})[f.slice(2)] || '' : s[f] ?? '');
+    if (act === 'moves'){ const bx = $('.ros-moves', root); bx.hidden = !bx.hidden; b.setAttribute('aria-pressed', !bx.hidden); renderMoves(); return; }
+    if (act === 'mv-copy'){ copyTable([['반', '남', '여', '계', '전입', '전출'], ...moveSummaryHtml()], '반별 인원표를 복사했어요.'); return; }
+    if (act === 'mv-in' || act === 'mv-out' || act === 'mv-undo'){
+      if (!can()){ toast('학년 공간을 고칠 권한이 없어요.'); return; }
+      const bx = $('.ros-moves', root);
+      if (act === 'mv-in'){
+        const name = $('.mv-name', bx).value.trim(); if (!name){ toast('전입 학생 이름을 적어 주세요.'); $('.mv-name', bx).focus(); return; }
+        const d = get(); const no = d.students.reduce((a, s) => Math.max(a, +s.no || 0), 0) + 1;
+        const s = {id:rid(), no, name, inDate:$('.mv-indate', bx).value || ymd(today())}; const sx = $('.mv-sex', bx).value; if (sx) s.sex = sx; const fr = $('.mv-from', bx).value.trim(); if (fr) s.fromSch = fr;
+        d.students.push(s); put(d); render(); toast(`${clsLabel(curCls() + '반')} ${no}번 ${name} 학생을 전입으로 넣었어요.`); return;
+      }
+      if (act === 'mv-out'){
+        const id = $('.mv-who', bx).value; if (!id){ toast('전출할 학생을 골라 주세요.'); return; }
+        const d = get(), s = d.students.find(x => x.id === id); if (!s) return;
+        s.outDate = $('.mv-outdate', bx).value || ymd(today()); const to = $('.mv-to', bx).value.trim(); if (to) s.toSch = to;
+        put(d); render(); toast(`${s.name || ''} 학생을 전출로 표시했어요.`); return;
+      }
+      if (act === 'mv-undo'){
+        const n = +b.dataset.n, d = get(n), s = d.students.find(x => x.id === b.dataset.id); if (!s) return;
+        if (b.dataset.t === 'out'){ delete s.outDate; delete s.toSch; } else { delete s.inDate; delete s.fromSch; }
+        put(d, n); render(); toast('되돌렸어요.'); return;
+      }
+    }
     if (act === 'csv'){ const d = get(); save(`${g ? (S.settings.gradeName || '') + ' ' + clsLabel(curCls() + '반') : '우리반'}_명부.csv`, csv([fields(d.extra).map(x => x[1]), ...d.students.map(s => rowOf(s, d.extra))])); return; }
     if (act === 'csv-all'){
       const ex = [...new Set(Array.from({length:nCls()}, (_, i) => get(i + 1).extra).flat())];
@@ -5113,8 +5162,14 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.38';
+const APP_VERSION = '2.39';
 const CHANGELOG = [
+  ['2.39', '12월 30일', [
+    '학년 공간에 "수요조사" 탭이 생겼어요. 부장님이 조사를 만들면 담임마다 자기 반 학생 칸만 누르고, 반별·학년 합계가 저절로 모여요. 집계표·학생별 응답을 한글 표로 복사할 수 있어요.',
+    '학년 명부에 [전입·전출]이 생겼어요. 전입 학생을 넣고 전출을 표시하면 반별 인원(남·여·계)이 저절로 바뀌고, 기록이 날짜순으로 남아요.',
+    '학년 공간에 "반편성" 탭이 생겼어요. 성별·지금 반·수준·특수 등 표시를 반마다 고르게 나누고, 떨어뜨릴 학생은 다른 반으로 나눠요. 나눈 뒤 학생을 눌러 옮기거나 바꿀 수 있어요.',
+    '특별수업 주간표에서 [빈 반 보기]를 켜면 칸마다 비어 있는 반이 보여요. 누르면 그 시간으로 일정 넣기가 바로 열려요.',
+  ]],
   ['2.38', '12월 28일', [
     '학년 첨부파일 폴더: 이미 함께 쓰는 선생님께 "폴더가 공유되었어요" 메일이 자꾸 가지 않게 했어요. (Code.gs 새 버전 배포 필요)',
     '설정 → 동학년 초대 칸에 [동학년 빼기]가 생겼어요. 빠진 선생님은 학년 공간에 못 들어오지만, 지난 학년도 보관함은 설정에서 계속 열어 볼 수 있어요. (Code.gs 새 버전 배포 필요)',
@@ -6828,7 +6883,355 @@ $('#ph-list').addEventListener('click', async e => {
 });
 
 BUD.g = makeBudget('g'); BUD.m = makeBudget('m');
+/* ================= 학년 수요조사 · 반편성 · 전입·전출 도움 ================= */
+const ROS_MAXC = () => Math.max(1, Math.min(20, +S.settings.classCount || 4));
+const stuKey = s => s.id || ('k' + (s.no ?? '') + (s.name || ''));
+/* 전출 안 한 학생만 (반 번호 n) */
+function activeStu(n){ return ((((S.rosG || {})['c' + n] || {}).students) || []).filter(s => !s.outDate && (s.name || s.no != null)).map(s => Object.assign({key:stuKey(s)}, s)); }
+async function copyTable(rows, msg){
+  const t = rows.map(r => r.map(x => String(x ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+      await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([t], {type:'text/plain'}), 'text/html':new Blob([tsvHtml(t)], {type:'text/html'})})]);
+    } else await navigator.clipboard.writeText(t);
+    toast(msg || '표를 복사했어요. 한글·엑셀에 붙이면 한 칸에 하나씩 들어가요.');
+  } catch (e){ toast('복사하지 못했어요. 다시 눌러 주세요.'); }
+}
+
+/* ---------- 1. 학년 수요조사 ---------- */
+const SV = {sel:null, cls:null, edit:null};
+const SV_KIND = [['yn', '예 / 아니오'], ['choice', '여러 개 중 하나'], ['num', '숫자 (개수·금액)'], ['text', '짧은 글']];
+const svList = () => (S.surveys || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+const svVal = (sid, n) => ((S.surveyv || []).find(x => x.id === `${sid}_c${n}`) || {});
+const svOpts = sv => sv.kind === 'yn' ? ['예', '아니오'] : (sv.opts || []);
+function svStat(sv, n){
+  const st = activeStu(n), v = svVal(sv.id, n).vals || {};
+  const got = st.filter(s => v[s.key] !== undefined && v[s.key] !== '' && v[s.key] !== null);
+  const o = {total:st.length, got:got.length, by:{}, sum:0};
+  got.forEach(s => { const x = v[s.key]; if (sv.kind === 'num') o.sum += Number(x) || 0; else o.by[x] = (o.by[x] || 0) + 1; });
+  return o;
+}
+function renderSurvey(){
+  if (S.page !== 'survey' || S.space !== 'grade') return;
+  const box = $('#sv-body'); if (!box) return;
+  const ae = document.activeElement; if (ae && box.contains(ae) && ae.matches('input[type=text], input[type=number], textarea')) return;
+  const list = svList();
+  if (SV.sel && !list.some(x => x.id === SV.sel)) SV.sel = null;
+  if (!SV.sel && list.length) SV.sel = list[0].id;
+  const my = clsNo(S.profile.myClass);
+  if (!SV.cls) SV.cls = my && my <= ROS_MAXC() ? my : 1;
+  const nC = ROS_MAXC();
+  const left = list.length ? list.map(sv => {
+    let done = 0, got = 0, tot = 0;
+    for (let n = 1; n <= nC; n++){ const s = svStat(sv, n); got += s.got; tot += s.total; if (svVal(sv.id, n).done) done++; }
+    const late = sv.due && sv.due < ymd(today()) && done < nC;
+    return `<button type="button" class="sv-it ${SV.sel === sv.id ? 'on' : ''}" data-svsel="${esc(sv.id)}"><b>${esc(sv.title)}</b><span class="hint">${sv.due ? `${mdShort(sv.due)}까지 · ` : ''}반 ${done}/${nC} 끝 · ${got}/${tot}명</span>${late ? '<span class="chip warn">마감 지남</span>' : ''}</button>`;
+  }).join('') : '<p class="empty">아직 수요조사가 없어요. "+ 새 수요조사"로 만들어 보세요.</p>';
+  const sv = list.find(x => x.id === SV.sel);
+  let right = '';
+  if (sv){
+    const opts = svOpts(sv);
+    const head = ['반', ...(sv.kind === 'num' ? ['합계'] : sv.kind === 'text' ? [] : opts), '응답', '인원', '마침'];
+    const rows = []; const T = {by:{}, sum:0, got:0, total:0};
+    for (let n = 1; n <= nC; n++){
+      const s = svStat(sv, n); T.got += s.got; T.total += s.total; T.sum += s.sum; opts.forEach(o => { T.by[o] = (T.by[o] || 0) + (s.by[o] || 0); });
+      rows.push([clsLabel(n + '반'), ...(sv.kind === 'num' ? [s.sum] : sv.kind === 'text' ? [] : opts.map(o => s.by[o] || 0)), s.got, s.total, svVal(sv.id, n).done ? '✓' : '']);
+    }
+    rows.push(['합계', ...(sv.kind === 'num' ? [T.sum] : sv.kind === 'text' ? [] : opts.map(o => T.by[o] || 0)), T.got, T.total, '']);
+    const sum = `<div class="tablewrap"><table class="sv-sum"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr class="${i === rows.length - 1 ? 'tot' : ''}">${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const st = activeStu(SV.cls), vv = svVal(sv.id, SV.cls), v = vv.vals || {};
+    const can = S.canWrite;
+    const cell = s => {
+      const x = v[s.key];
+      if (sv.kind === 'num') return `<input type="number" inputmode="decimal" class="sv-num" data-svk="${esc(s.key)}" value="${esc(x ?? '')}" ${can ? '' : 'disabled'} aria-label="${esc(s.name || '')} 값">`;
+      if (sv.kind === 'text') return `<input type="text" class="sv-txt" data-svk="${esc(s.key)}" value="${esc(x ?? '')}" ${can ? '' : 'disabled'} aria-label="${esc(s.name || '')} 응답">`;
+      return `<div class="sv-ops">${opts.map(o => `<button type="button" class="sv-op ${x === o ? 'on' : ''}" data-svk="${esc(s.key)}" data-svo="${esc(o)}" ${can ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div>`;
+    };
+    const cls = Array.from({length:nC}, (_, i) => i + 1).map(n => `<button type="button" data-svc="${n}" aria-pressed="${SV.cls === n}">${esc(clsLabel(n + '반'))}${svVal(sv.id, n).done ? ' ✓' : ''}${n === my ? ' <small>우리 반</small>' : ''}</button>`).join('');
+    const bulk = (sv.kind === 'yn' || sv.kind === 'choice') && can ? `<select id="sv-bulk" aria-label="빈 칸 한꺼번에"><option value="">빈 칸 한꺼번에 ▾</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>` : '';
+    right = `<div class="sv-head"><div><h3>${esc(sv.title)}</h3>${sv.note ? `<p class="hint" style="margin:2px 0 0;white-space:pre-wrap">${esc(sv.note)}</p>` : ''}<p class="hint" style="margin:2px 0 0">${esc((SV_KIND.find(k => k[0] === sv.kind) || [])[1] || '')}${sv.due ? ` · ${fmtMD(sv.due)}까지` : ''}</p></div><span class="grow"></span>
+      <button type="button" class="btn small" data-svact="copy">집계표 복사</button><button type="button" class="btn small" data-svact="copyall">학생별 복사</button>${can ? `${IC_E('data-svact="edit"', '고치기')}${IC_X('data-svact="del"', false, '조사 지우기')}` : ''}</div>
+      ${sum}
+      <div class="seg sv-cls" role="group" aria-label="반 고르기">${cls}</div>
+      ${st.length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="hint grow">${esc(clsLabel(SV.cls + '반'))} ${st.length}명 · 응답 ${svStat(sv, SV.cls).got}명</span>${bulk}${can ? `<button type="button" class="btn small ${vv.done ? '' : 'primary'}" data-svact="done">${vv.done ? '마침 풀기' : '이 반 다 했어요'}</button>` : ''}</div>
+      <div class="tablewrap"><table class="sv-tbl"><thead><tr><th>번호</th><th>이름</th><th>응답</th></tr></thead><tbody>${st.map(s => `<tr><td class="mono">${esc(s.no ?? '')}</td><td>${esc(s.name || '')}</td><td>${cell(s)}</td></tr>`).join('')}</tbody></table></div>`
+      : `<p class="empty">${esc(clsLabel(SV.cls + '반'))} 학년 명부가 비어 있어요. "명부" 탭에서 먼저 넣어 주세요.</p>`}`;
+  }
+  box.innerHTML = `<div class="sv-wrap"><div class="sv-list">${left}</div><div class="sv-main">${right}</div></div>`;
+}
+function svSaveVals(sid, n, fn){
+  const id = `${sid}_c${n}`;
+  S.surveyv = S.surveyv || [];
+  let d = S.surveyv.find(x => x.id === id);
+  if (!d){ d = {id, sv:sid, cls:n, vals:{}}; S.surveyv.push(d); }
+  d.vals = Object.assign({}, d.vals || {}); fn(d);
+  queueSet('surveyv/' + id, () => ({sv:sid, cls:n, vals:d.vals, done:!!d.done, updatedBy:S.uid, updatedAt:Date.now()}), true);
+}
+function svOpenForm(sv){
+  SV.edit = sv ? sv.id : null;
+  $('#svf-h').textContent = sv ? '수요조사 고치기' : '새 수요조사';
+  $('#svf-title').value = sv ? sv.title : ''; $('#svf-kind').value = sv ? sv.kind : 'yn';
+  $('#svf-opts').value = sv ? (sv.opts || []).join(', ') : ''; $('#svf-due').value = sv ? (sv.due || '') : ''; $('#svf-note').value = sv ? (sv.note || '') : '';
+  $('#svf-optrow').hidden = $('#svf-kind').value !== 'choice';
+  $('#sv-form').hidden = false; $('#svf-title').focus();
+}
+function wireSurvey(){
+  $('#sv-new').onclick = () => { if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; } svOpenForm(null); };
+  $('#svf-kind').onchange = () => { $('#svf-optrow').hidden = $('#svf-kind').value !== 'choice'; };
+  $('#svf-cancel').onclick = () => { $('#sv-form').hidden = true; };
+  $('#sv-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const title = $('#svf-title').value.trim(); if (!title){ toast('조사 이름을 적어 주세요.'); $('#svf-title').focus(); return; }
+    const kind = $('#svf-kind').value;
+    const opts = kind === 'choice' ? [...new Set($('#svf-opts').value.split(/[,\n·/]+/).map(x => x.trim()).filter(Boolean))].slice(0, 10) : [];
+    if (kind === 'choice' && opts.length < 2){ toast('고를 것을 두 개 이상 적어 주세요. (쉼표로 나눠요)'); $('#svf-opts').focus(); return; }
+    const d = {title, kind, opts, due:$('#svf-due').value || '', note:$('#svf-note').value.trim()};
+    try {
+      if (SV.edit) await S.db.doc('surveys/' + SV.edit).update(Object.assign(d, {updatedAt:Date.now()}));
+      else { const r = await S.db.collection('surveys').add(Object.assign(d, {createdBy:S.uid, createdAt:Date.now()})); SV.sel = r.id; }
+      $('#sv-form').hidden = true; toast(SV.edit ? '고쳤어요.' : '수요조사를 만들었어요. 담임 선생님들이 자기 반 칸을 채우면 돼요.'); renderSurvey();
+    } catch (er){ wErr(er, true); }
+  });
+  const box = $('#sv-body');
+  box.addEventListener('click', async e => {
+    const it = e.target.closest('[data-svsel]'); if (it){ SV.sel = it.dataset.svsel; renderSurvey(); return; }
+    const c = e.target.closest('[data-svc]'); if (c){ SV.cls = +c.dataset.svc; renderSurvey(); return; }
+    const sv = svList().find(x => x.id === SV.sel); if (!sv) return;
+    const op = e.target.closest('[data-svo]');
+    if (op){ if (!S.canWrite) return; const k = op.dataset.svk, o = op.dataset.svo; svSaveVals(sv.id, SV.cls, d => { if (d.vals[k] === o) delete d.vals[k]; else d.vals[k] = o; }); renderSurvey(); return; }
+    const b = e.target.closest('[data-svact]'); if (!b) return;
+    const act = b.dataset.svact, nC = ROS_MAXC(), opts = svOpts(sv);
+    if (act === 'copy'){
+      const head = ['반', ...(sv.kind === 'num' ? ['합계'] : sv.kind === 'text' ? [] : opts), '응답', '인원'];
+      const rows = [head]; const T = {by:{}, sum:0, got:0, total:0};
+      for (let n = 1; n <= nC; n++){ const s = svStat(sv, n); T.got += s.got; T.total += s.total; T.sum += s.sum; opts.forEach(o => { T.by[o] = (T.by[o] || 0) + (s.by[o] || 0); }); rows.push([clsLabel(n + '반'), ...(sv.kind === 'num' ? [s.sum] : sv.kind === 'text' ? [] : opts.map(o => s.by[o] || 0)), s.got, s.total]); }
+      rows.push(['합계', ...(sv.kind === 'num' ? [T.sum] : sv.kind === 'text' ? [] : opts.map(o => T.by[o] || 0)), T.got, T.total]);
+      copyTable(rows); return;
+    }
+    if (act === 'copyall'){
+      const rows = [['반', '번호', '이름', sv.title]];
+      for (let n = 1; n <= nC; n++){ const v = svVal(sv.id, n).vals || {}; activeStu(n).forEach(s => rows.push([clsLabel(n + '반'), s.no ?? '', s.name || '', v[s.key] ?? ''])); }
+      copyTable(rows, '학생별 응답을 복사했어요.'); return;
+    }
+    if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; }
+    if (act === 'edit'){ svOpenForm(sv); return; }
+    if (act === 'del'){
+      if (!twoStep(b, '응답까지 지울까요?')) return;
+      try { await S.db.doc('surveys/' + sv.id).delete(); for (let n = 1; n <= nC; n++) if (svVal(sv.id, n).id) await S.db.doc(`surveyv/${sv.id}_c${n}`).delete(); toast('지웠어요.'); } catch (er){ wErr(er, true); }
+      return;
+    }
+    if (act === 'done'){ svSaveVals(sv.id, SV.cls, d => { d.done = !d.done; }); renderSurvey(); toast(svVal(sv.id, SV.cls).done ? `${clsLabel(SV.cls + '반')} 마침으로 표시했어요.` : '마침을 풀었어요.'); return; }
+  });
+  box.addEventListener('change', e => {
+    const sv = svList().find(x => x.id === SV.sel); if (!sv || !S.canWrite) return;
+    if (e.target.id === 'sv-bulk'){
+      const o = e.target.value; if (!o) return;
+      const st = activeStu(SV.cls);
+      svSaveVals(sv.id, SV.cls, d => { st.forEach(s => { if (d.vals[s.key] === undefined || d.vals[s.key] === '') d.vals[s.key] = o; }); });
+      renderSurvey(); toast(`빈 칸을 모두 "${o}"(으)로 채웠어요.`); return;
+    }
+    const inp = e.target.closest('input[data-svk]'); if (!inp) return;
+    const k = inp.dataset.svk, val = inp.value.trim();
+    svSaveVals(sv.id, SV.cls, d => { if (val === '') delete d.vals[k]; else d.vals[k] = sv.kind === 'num' ? Number(val) : val; });
+  });
+  box.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (!(ae && box.contains(ae) && ae.matches('input[type=text], input[type=number]'))) renderSurvey(); }, 0));
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[data-svk]')){ e.preventDefault(); const all = $$('input[data-svk]', box); const i = all.indexOf(e.target); (all[i + 1] || e.target).focus(); } });
+}
+
+/* ---------- 3. 학년 말 반편성 ---------- */
+const BP = {pick:null};
+const BP_TAGS0 = ['특수', '다문화', '학습 지원', '생활 지도'];
+const bpDoc = () => S.banpy || {};
+function bpStudents(){
+  const out = [];
+  for (let n = 1; n <= ROS_MAXC(); n++) activeStu(n).forEach(s => out.push({key:'c' + n + ':' + s.key, cur:n, no:s.no, name:s.name || '', sex:s.sex || ''}));
+  return out;
+}
+function bpSave(fn){
+  const d = JSON.parse(JSON.stringify(bpDoc())); fn(d); S.banpy = d;
+  queueSet('grade/banpy', () => Object.assign({}, S.banpy, {updatedBy:S.uid, updatedAt:Date.now()}), true);
+}
+const bpN = () => Math.max(2, Math.min(20, +bpDoc().n || ROS_MAXC()));
+const bpName = i => { const nm = (bpDoc().names || [])[i]; return nm || `${i + 1}반`; };
+function bpCost(cls, s, info, d){
+  const sepSet = d.sepMap[s.key] || [];
+  let c = cls.length * 12;
+  cls.forEach(o => {
+    if (o.sex && o.sex === s.sex) c += 3;
+    if (o.cur === s.cur) c += 2;
+    if (info[o.key].lv && info[o.key].lv === info[s.key].lv) c += 2;
+    (info[s.key].t || []).forEach(t => { if ((info[o.key].t || []).includes(t)) c += 9; });
+    if (sepSet.includes(o.key)) c += 1000;
+  });
+  return c;
+}
+function bpRun(){
+  const d = bpDoc(), all = bpStudents(), N = bpN();
+  const info = {}; all.forEach(s => { info[s.key] = (d.st || {})[s.key] || {}; });
+  const sepMap = {}; (d.sep || []).forEach(([a, b]) => { (sepMap[a] = sepMap[a] || []).push(b); (sepMap[b] = sepMap[b] || []).push(a); });
+  const ctx = {sepMap};
+  const lvR = {상:0, 중:1, 하:2};
+  const order = all.slice().sort((a, b) => ((info[b.key].t || []).length - (info[a.key].t || []).length) || ((sepMap[b.key] || []).length - (sepMap[a.key] || []).length) || ((lvR[info[a.key].lv] ?? 1) - (lvR[info[b.key].lv] ?? 1)) || (a.sex < b.sex ? -1 : a.sex > b.sex ? 1 : 0) || (Math.random() - 0.5));
+  const cls = Array.from({length:N}, () => []);
+  order.forEach(s => { let best = 0, bc = Infinity; cls.forEach((c, i) => { const v = bpCost(c, s, info, ctx) + Math.random(); if (v < bc){ bc = v; best = i; } }); cls[best].push(s); });
+  /* 같은 성별끼리 바꿔서 더 고르게 */
+  for (let it = 0; it < 6; it++){
+    let better = false;
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++){
+      for (let a = 0; a < cls[i].length; a++) for (let b = 0; b < cls[j].length; b++){
+        const x = cls[i][a], y = cls[j][b]; if (x.sex !== y.sex) continue;
+        const ci = cls[i].filter(o => o !== x), cj = cls[j].filter(o => o !== y);
+        const before = bpCost(ci, x, info, ctx) + bpCost(cj, y, info, ctx);
+        const after = bpCost(ci, y, info, ctx) + bpCost(cj, x, info, ctx);
+        if (after + 0.01 < before){ cls[i][a] = y; cls[j][b] = x; better = true; }
+      }
+    }
+    if (!better) break;
+  }
+  const res = {}; cls.forEach((c, i) => c.forEach(s => { res[s.key] = i; }));
+  return res;
+}
+function bpConflicts(res){
+  return (bpDoc().sep || []).filter(([a, b]) => res[a] !== undefined && res[a] === res[b]);
+}
+function renderBanpy(){
+  if (S.page !== 'banpy' || S.space !== 'grade') return;
+  const box = $('#bp-body'); if (!box) return;
+  const ae = document.activeElement; if (ae && box.contains(ae) && ae.matches('input[type=text], input[type=number]')) return;
+  const d = bpDoc(), all = bpStudents(), N = bpN(), tags = d.tags || BP_TAGS0, st = d.st || {};
+  const can = S.canWrite, dis = can ? '' : 'disabled';
+  const byKey = {}; all.forEach(s => { byKey[s.key] = s; });
+  const nm = s => s ? `${clsLabel(s.cur + '반')} ${s.name || (s.no + '번')}` : '(없는 학생)';
+  if (!all.length){ box.innerHTML = '<p class="empty">반편성을 하려면 먼저 "명부" 탭에 반마다 학생 명부를 넣어 주세요. 성별 칸이 있으면 남녀를 고르게 나눠요.</p>'; return; }
+  const res = d.res || {};
+  const hasRes = Object.keys(res).length && all.some(s => res[s.key] !== undefined);
+  const set = `<div class="bp-set row">
+      <label class="f" for="bp-n">새 반 수 <input type="number" id="bp-n" min="2" max="20" value="${N}" ${dis} style="width:70px"></label>
+      <label class="f" for="bp-tags">고르게 나눌 표시 <span class="hint">쉼표로 나눠요</span><input type="text" id="bp-tags" value="${esc(tags.join(', '))}" ${dis} style="min-width:240px"></label>
+      <span class="grow"></span>
+      <button type="button" class="btn primary" data-bp="run" ${dis}>${hasRes ? '다시 나누기' : '반 나누기'}</button>
+    </div>
+    <p class="hint" style="margin:4px 0 0">성별·지금 반·수준(상중하)·표시한 학생이 반마다 고르게 퍼지고, 떨어뜨릴 학생은 같은 반이 되지 않게 나눠요. 나눈 뒤에 학생을 눌러 직접 옮길 수도 있어요.</p>`;
+  const cnt = all.length, m = all.filter(s => s.sex === '남').length, f = all.filter(s => s.sex === '여').length;
+  const stuRows = all.map(s => `<tr><td>${esc(clsLabel(s.cur + '반'))}</td><td class="mono">${esc(s.no ?? '')}</td><td>${esc(s.name)}</td><td>${esc(s.sex)}</td>
+      <td><select data-bplv="${esc(s.key)}" ${dis} aria-label="${esc(s.name)} 수준"><option value=""></option>${['상', '중', '하'].map(x => `<option ${(st[s.key] || {}).lv === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td>
+      ${tags.map(t => `<td class="c"><input type="checkbox" data-bptag="${esc(s.key)}" value="${esc(t)}" ${((st[s.key] || {}).t || []).includes(t) ? 'checked' : ''} ${dis} aria-label="${esc(s.name)} ${esc(t)}"></td>`).join('')}</tr>`).join('');
+  const stuTbl = `<details class="bp-sec" ${hasRes ? '' : 'open'}><summary><b>학생 표시하기</b> <span class="hint">${cnt}명 (남 ${m} · 여 ${f}) · 전출한 학생은 빠져요</span></summary>
+    <div class="tablewrap bp-stu"><table class="sv-tbl"><thead><tr><th>지금 반</th><th>번호</th><th>이름</th><th>성별</th><th>수준</th>${tags.map(t => `<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${stuRows}</tbody></table></div></details>`;
+  const opt = all.map(s => `<option value="${esc(s.key)}">${esc(nm(s))}</option>`).join('');
+  const seps = (d.sep || []).map(([a, b], i) => `<li>${esc(nm(byKey[a]))} ↔ ${esc(nm(byKey[b]))}${can ? IC_X(`data-bpsepdel="${i}"`, false) : ''}</li>`).join('');
+  const sepBox = `<details class="bp-sec" ${hasRes ? '' : 'open'}><summary><b>떨어뜨릴 학생</b> <span class="hint">${(d.sep || []).length}쌍</span></summary>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><select id="bp-sa" ${dis} aria-label="학생 1"><option value="">학생 고르기</option>${opt}</select><span>↔</span><select id="bp-sb" ${dis} aria-label="학생 2"><option value="">학생 고르기</option>${opt}</select><button type="button" class="btn small" data-bp="sep" ${dis}>추가</button></div>
+    <ul class="bp-seps">${seps || '<li class="hint">아직 없어요.</li>'}</ul></details>`;
+  let out = '';
+  if (hasRes){
+    const cls = Array.from({length:N}, () => []);
+    all.forEach(s => { const i = res[s.key]; if (i !== undefined && i < N) cls[i].push(s); else (cls.un = cls.un || []).push(s); });
+    const bad = bpConflicts(res);
+    const col = (c, i) => {
+      const mm = c.filter(s => s.sex === '남').length, ff = c.filter(s => s.sex === '여').length;
+      const tg = tags.map(t => [t, c.filter(s => ((st[s.key] || {}).t || []).includes(t)).length]).filter(x => x[1]);
+      const lv = ['상', '중', '하'].map(x => [x, c.filter(s => (st[s.key] || {}).lv === x).length]).filter(x => x[1]);
+      const cur = {}; c.forEach(s => { cur[s.cur] = (cur[s.cur] || 0) + 1; });
+      const sorted = c.slice().sort((a, b) => (a.sex < b.sex ? -1 : a.sex > b.sex ? 1 : 0) || a.name.localeCompare(b.name, 'ko'));
+      return `<div class="bp-col ${BP.pick && BP.pick !== true ? 'target' : ''}" data-bpcol="${i}"><div class="bp-ch"><input type="text" class="bp-nm" data-bpname="${i}" value="${esc(bpName(i))}" ${dis} aria-label="새 반 이름"><b>${c.length}명</b></div>
+        <p class="hint bp-meta">남 ${mm} · 여 ${ff}${lv.length ? ' · ' + lv.map(x => x.join(' ')).join(' ') : ''}${tg.length ? '<br>' + tg.map(x => esc(x[0]) + ' ' + x[1]).join(' · ') : ''}<br>지금 반: ${Object.keys(cur).sort((a, b) => a - b).map(k => `${k}반 ${cur[k]}`).join(' · ')}</p>
+        <ul>${sorted.map(s => { const t = (st[s.key] || {}).t || [], lvv = (st[s.key] || {}).lv; const isBad = bad.some(p => p.includes(s.key)); return `<li><button type="button" class="bp-s ${s.sex === '남' ? 'm' : s.sex === '여' ? 'f' : ''} ${BP.pick === s.key ? 'on' : ''} ${isBad ? 'bad' : ''}" data-bps="${esc(s.key)}" ${dis}><span>${esc(s.name)}</span><small>${s.cur}반${lvv ? ' · ' + lvv : ''}${t.length ? ' · ' + esc(t.join('·')) : ''}</small></button></li>`; }).join('')}</ul></div>`;
+    };
+    out = `<div class="bp-res-h row"><h3 style="margin:0">나눈 결과</h3><span class="hint grow">${BP.pick ? '옮길 반을 누르거나, 바꿀 학생을 누르세요. (Esc로 취소)' : '학생을 누르면 다른 반으로 옮기거나 서로 바꿀 수 있어요.'}</span>
+      <button type="button" class="btn small" data-bp="copy">결과 표 복사</button>${can ? '<button type="button" class="btn small danger" data-bp="clear">결과 지우기</button>' : ''}</div>
+      ${bad.length ? `<p class="ls-warn">떨어뜨릴 학생이 같은 반이에요: ${bad.map(([a, b]) => esc(nm(byKey[a])) + ' ↔ ' + esc(nm(byKey[b]))).join(', ')}</p>` : ''}
+      ${cls.un && cls.un.length ? `<p class="ls-warn">아직 반이 없는 학생 ${cls.un.length}명: ${cls.un.map(s => esc(nm(s))).join(', ')} · "다시 나누기"를 누르거나 학생을 눌러 반을 정해 주세요.</p>` : ''}
+      <div class="bp-cols">${cls.map(col).join('')}</div>`;
+  }
+  const keepOpen = $$('details.bp-sec', box).map(x => x.open), keepTop = ($('.bp-stu', box) || {}).scrollTop || 0;
+  box.innerHTML = set + stuTbl + sepBox + out + `<p class="privacy">반편성 표시(수준·특수 등)는 학년 공간 선생님 모두가 볼 수 있어요. 꼭 필요한 표시만 넣고, 반편성이 끝나면 "결과 지우기"로 정리해 주세요.</p>`;
+  if (keepOpen.length) $$('details.bp-sec', box).forEach((x, i) => { if (keepOpen[i] !== undefined) x.open = keepOpen[i]; });
+  if (keepTop && $('.bp-stu', box)) $('.bp-stu', box).scrollTop = keepTop;
+}
+function wireBanpy(){
+  const box = $('#bp-body');
+  box.addEventListener('change', e => {
+    if (!S.canWrite) return;
+    const t = e.target;
+    if (t.id === 'bp-n'){ const n = Math.max(2, Math.min(20, +t.value || 2)); bpSave(d => { d.n = n; }); renderBanpy(); return; }
+    if (t.id === 'bp-tags'){ const tags = [...new Set(t.value.split(/[,\n]+/).map(x => x.trim()).filter(Boolean))].slice(0, 8); bpSave(d => { d.tags = tags.length ? tags : BP_TAGS0; }); renderBanpy(); return; }
+    if (t.dataset.bplv !== undefined){ const k = t.dataset.bplv; bpSave(d => { d.st = d.st || {}; d.st[k] = Object.assign({}, d.st[k] || {}); if (t.value) d.st[k].lv = t.value; else delete d.st[k].lv; }); return; }
+    if (t.dataset.bptag !== undefined){ const k = t.dataset.bptag; bpSave(d => { d.st = d.st || {}; const o = d.st[k] = Object.assign({}, d.st[k] || {}); const s = new Set(o.t || []); t.checked ? s.add(t.value) : s.delete(t.value); o.t = [...s]; }); return; }
+    if (t.dataset.bpname !== undefined){ const i = +t.dataset.bpname, v = t.value.trim(); bpSave(d => { const a = (d.names || []).slice(); a[i] = v; d.names = a; }); t.blur(); return; }
+  });
+  box.addEventListener('focusout', () => setTimeout(() => { const ae = document.activeElement; if (!(ae && box.contains(ae) && ae.matches('input[type=text], input[type=number]'))) renderBanpy(); }, 0));
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[type=text], input[type=number]')){ e.preventDefault(); e.target.blur(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && BP.pick && S.page === 'banpy'){ BP.pick = null; renderBanpy(); } });
+  box.addEventListener('click', e => {
+    const sd = e.target.closest('[data-bpsepdel]');
+    if (sd){ const i = +sd.dataset.bpsepdel; bpSave(d => { d.sep = (d.sep || []).filter((_, j) => j !== i); }); renderBanpy(); return; }
+    const b = e.target.closest('[data-bp]');
+    if (b){
+      const act = b.dataset.bp;
+      if (act === 'copy'){
+        const all = bpStudents(), res = bpDoc().res || {}, N = bpN();
+        const rows = [['새 반', '번호', '이름', '성별', '지금 반']];
+        for (let i = 0; i < N; i++) all.filter(s => res[s.key] === i).sort((a, b) => a.name.localeCompare(b.name, 'ko')).forEach((s, j) => rows.push([bpName(i), j + 1, s.name, s.sex, clsLabel(s.cur + '반')]));
+        copyTable(rows, '반편성 결과를 복사했어요. 새 반 번호는 이름 가나다순이에요.'); return;
+      }
+      if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; }
+      if (act === 'run'){
+        if (Object.keys(bpDoc().res || {}).length && !twoStep(b, '직접 옮긴 것도 새로 나눠요. 할까요?')) return;
+        const res = bpRun(); BP.pick = null; bpSave(d => { d.res = res; }); renderBanpy();
+        const bad = bpConflicts(res).length;
+        toast(bad ? `나눴어요. 떨어뜨릴 학생 ${bad}쌍은 맞추지 못했어요. 직접 옮겨 주세요.` : '나눴어요. 반마다 숫자를 확인하고, 필요하면 학생을 눌러 옮겨 주세요.'); return;
+      }
+      if (act === 'clear'){ if (!twoStep(b, '결과를 지울까요?')) return; bpSave(d => { d.res = {}; }); renderBanpy(); return; }
+      if (act === 'sep'){
+        const a = $('#bp-sa').value, c = $('#bp-sb').value;
+        if (!a || !c || a === c){ toast('서로 다른 학생 둘을 골라 주세요.'); return; }
+        bpSave(d => { const s = d.sep || []; if (!s.some(p => p.includes(a) && p.includes(c))) s.push([a, c]); d.sep = s; }); renderBanpy(); return;
+      }
+    }
+    if (!S.canWrite) return;
+    const sb = e.target.closest('[data-bps]');
+    if (sb){
+      const k = sb.dataset.bps;
+      if (!BP.pick){ BP.pick = k; renderBanpy(); return; }
+      if (BP.pick === k){ BP.pick = null; renderBanpy(); return; }
+      const a = BP.pick; BP.pick = null;
+      bpSave(d => { const r = Object.assign({}, d.res || {}); const t = r[a]; r[a] = r[k]; r[k] = t; d.res = r; });
+      renderBanpy(); toast('두 학생의 반을 바꿨어요.'); return;
+    }
+    const col = e.target.closest('[data-bpcol]');
+    if (col && BP.pick && !e.target.closest('input')){
+      const a = BP.pick, i = +col.dataset.bpcol; BP.pick = null;
+      bpSave(d => { const r = Object.assign({}, d.res || {}); r[a] = i; d.res = r; });
+      renderBanpy(); toast(`${bpName(i)}(으)로 옮겼어요.`);
+    }
+  });
+}
+
+/* ---------- 2. 전입·전출 ---------- */
+function moveLog(){
+  const out = [];
+  for (let n = 1; n <= ROS_MAXC(); n++) ((((S.rosG || {})['c' + n] || {}).students) || []).forEach(s => {
+    if (s.inDate) out.push({d:s.inDate, t:'in', n, s});
+    if (s.outDate) out.push({d:s.outDate, t:'out', n, s});
+  });
+  return out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+}
+function moveSummaryHtml(){
+  const rows = []; const T = {m:0, f:0, all:0, i:0, o:0};
+  for (let n = 1; n <= ROS_MAXC(); n++){
+    const all = ((((S.rosG || {})['c' + n] || {}).students) || []).filter(s => s.name || s.no != null);
+    const act = all.filter(s => !s.outDate);
+    const r = {m:act.filter(s => s.sex === '남').length, f:act.filter(s => s.sex === '여').length, all:act.length, i:all.filter(s => s.inDate).length, o:all.filter(s => s.outDate).length};
+    Object.keys(T).forEach(k => { T[k] += r[k]; });
+    rows.push([clsLabel(n + '반'), r.m, r.f, r.all, r.i, r.o]);
+  }
+  rows.push(['합계', T.m, T.f, T.all, T.i, T.o]);
+  return rows;
+}
+
 ROS.g = makeRoster('g'); ROS.m = makeRoster('m');
+wireSurvey(); wireBanpy();
 
 /* ---------- classroom tools ---------- */
 const T = {tool:'morn', total:300, remain:300, running:false, iv:null, end:0, pool:null, hist:[], seats:null};
@@ -7780,7 +8183,8 @@ function renderLessons(){
       h += `<tr><th>${p}</th>` + days.map(k => {
         const ls = all.filter(l => l.date === k && (l.pers || []).includes(p) && pick(l));
         const jd = LS.cls !== 'all' ? (lsJd(LS.cls, k)[p - 1] || '') : '';
-        return `<td>${jd ? `<span class="ls-jd">${esc(jd)}</span>` : ''}${ls.map(l => { const bad = lsConflicts(l.date, l.pers, l.cls, l.id).length; return `<button type="button" class="ls-chip ${bad ? 'bad' : ''}" data-ls="${l.id}" title="${esc(l.prog + ' · ' + clsLabel(l.cls) + ' ' + lsPerLabel(l.pers) + (l.teacher ? ' · ' + l.teacher : '') + (l.place ? ' · ' + l.place : ''))}">${esc(clsLabel(l.cls))}<small>(${esc(l.prog)})</small></button>`; }).join('')}</td>`;
+        const fr = LS.free && LS.cls === 'all' && !HOLIDAYS[k] ? lsFreeCls(k, p) : null;
+        return `<td>${jd ? `<span class="ls-jd">${esc(jd)}</span>` : ''}${fr ? `<button type="button" class="ls-free" data-lsfree="${k}|${p}" title="눌러서 이 시간에 일정 넣기">${fr.length ? `빈 반 ${fr.map(c => c.replace(/반$/, '')).join('·')}` : '빈 반 없음'}</button>` : ''}${ls.map(l => { const bad = lsConflicts(l.date, l.pers, l.cls, l.id).length; return `<button type="button" class="ls-chip ${bad ? 'bad' : ''}" data-ls="${l.id}" title="${esc(l.prog + ' · ' + clsLabel(l.cls) + ' ' + lsPerLabel(l.pers) + (l.teacher ? ' · ' + l.teacher : '') + (l.place ? ' · ' + l.place : ''))}">${esc(clsLabel(l.cls))}<small>(${esc(l.prog)})</small></button>`; }).join('')}</td>`;
       }).join('') + '</tr>';
     }
     $('#ls-week').innerHTML = `<div class="tablewrap">${h}</tbody></table></div>`;
@@ -7886,6 +8290,19 @@ $('#lse-save').onclick = async () => {
 };
 $('#lse-del').onclick = async () => { const b = $('#lse-del'); if (!twoStep(b, '지울까요?')) return; try { await S.db.doc('lessons/' + LS.editId).delete(); closeDlgs(); toast('지웠어요.'); } catch (er){ wErr(er, true); } };
 $('#pg-lessons-body').addEventListener('click', e => { const b = e.target.closest('[data-ls]'); if (b) lsOpenEdit(b.dataset.ls); });
+/* 4. 특별수업 주간표: 반마다 빈 시간 보기 (전담·다른 수업과 안 겹치는 반) */
+function lsFreeCls(k, p){ return lsClasses().filter(c => !lsConflicts(k, [p], c, null, '', []).length); }
+$('#pg-lessons-body').addEventListener('click', e => {
+  const f = e.target.closest('[data-lsfree]'); if (!f) return;
+  e.stopPropagation();
+  if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; }
+  const [k, p] = f.dataset.lsfree.split('|'); const cs = lsFreeCls(k, +p);
+  lsOpenAdd(); LS.rows = cs.map(c => ({on:true, date:k, pers:[+p], cls:c})); lsRenderRows();
+  toast(`${fromYmd(k).getMonth() + 1}/${fromYmd(k).getDate()} ${p}교시가 빈 ${cs.length}개 반을 넣어 뒀어요. 필요 없는 반은 체크를 풀고 저장하세요.`);
+}, true);
+$('#ls-free').addEventListener('change', e => { LS.free = e.target.checked; try { localStorage.setItem('gyomu.lsFree', LS.free ? '1' : ''); } catch (x){} renderLessons(); });
+try { LS.free = localStorage.getItem('gyomu.lsFree') === '1'; $('#ls-free').checked = LS.free; } catch (x){}
+
 $('#ls-prev').onclick = () => { if (LS.view === 'month') LS.month = new Date(LS.month.getFullYear(), LS.month.getMonth() - 1, 1); else LS.mon = ymd(addDays(fromYmd(lsWeekStart()), -7)); renderLessons(); };
 $('#ls-next').onclick = () => { if (LS.view === 'month') LS.month = new Date(LS.month.getFullYear(), LS.month.getMonth() + 1, 1); else LS.mon = ymd(addDays(fromYmd(lsWeekStart()), 7)); renderLessons(); };
 $('#ls-today').onclick = () => { const t = today(); LS.mon = mondayOf(ymd(t)); LS.month = new Date(t.getFullYear(), t.getMonth(), 1); renderLessons(); };
@@ -7954,7 +8371,7 @@ function lsOn(k, cls){ return (S.lessons || []).filter(l => l.date === k && (!cl
 
 /* ---------- 새 학년도 · 지난 학년도 보관함 ---------- */
 const ARC_KEYS = {
-  settings:() => 'grade/settings', events:() => 'events', lessons:() => 'lessons', jdtt:() => 'grade/jdtt', tasks:() => 'tasks', notices:() => 'notices', links:() => 'links', ops:() => 'ops', phrases:() => 'phrases',
+  settings:() => 'grade/settings', events:() => 'events', lessons:() => 'lessons', jdtt:() => 'grade/jdtt', surveys:() => 'surveys', surveyv:() => 'surveyv', banpy:() => 'grade/banpy', tasks:() => 'tasks', notices:() => 'notices', links:() => 'links', ops:() => 'ops', phrases:() => 'phrases',
   gmemo:() => 'grade/memo', budget:() => 'budget', roster:() => 'roster', tabs:() => 'tabs',
   profile:() => PROFILE(), stunotes:() => STUNOTES(), mphrases:() => PROFILE() + '/phrases', mbudget:() => PROFILE() + '/budget', mops:() => PROFILE() + '/ops', journal:() => PROFILE() + '/journal',
   notes:() => NOTES(), ttplan:() => TTPLAN(), sheet:() => SHEET()
@@ -7964,6 +8381,8 @@ const NY_G = [
   ['tasks', '학년 할 일', '끝낸 것과 기한이 지난 것', true],
   ['notices', '협의·공지', '댓글·투표까지', true],
   ['lessons', '특별 수업 일정', '새 학년도 첫날보다 앞선 것만', true],
+  ['surveys', '학년 수요조사', '응답까지', true],
+  ['banpy', '반편성', '새 반 결과·표시', false],
   ['budget', '학년 예산', '', true],
   ['roster', '학년 명부', '', true],
   ['tabs', '새로 만든 탭', '탭과 표 내용까지', false],
@@ -8124,9 +8543,9 @@ $('#ny-form').addEventListener('submit', async ev => {
     let gDocs = null;
     if (gOk){
       say('학년 공간 기록을 모으는 중…'); gDocs = {};
-      for (const c of ['events', 'tasks', 'notices', 'links', 'ops', 'phrases', 'budget', 'roster', 'tabs', 'daily', 'lessons']) (await colAll(c)).forEach(([p, d]) => { gDocs[p] = d; });
+      for (const c of ['events', 'tasks', 'notices', 'links', 'ops', 'phrases', 'budget', 'roster', 'tabs', 'daily', 'lessons', 'surveys', 'surveyv']) (await colAll(c)).forEach(([p, d]) => { gDocs[p] = d; });
       for (const p of Object.keys(gDocs).filter(p => /^tabs\/[^/]+$/.test(p))) (await colAll(p + '/rows')).forEach(([q, d]) => { gDocs[q] = d; });
-      for (const p of ['grade/settings', 'grade/memo', 'grade/jdtt']){ const sn = await S.db.doc(p).get(); if (sn.exists) gDocs[p] = sn.data(); }
+      for (const p of ['grade/settings', 'grade/memo', 'grade/jdtt', 'grade/banpy']){ const sn = await S.db.doc(p).get(); if (sn.exists) gDocs[p] = sn.data(); }
     }
     /* 2. 나의 공간 모으기 */
     say('나의 공간 기록을 모으는 중…');
@@ -8164,6 +8583,8 @@ $('#ny-form').addEventListener('submit', async ev => {
         else if (c === 'notices' && pick.has('notices') && (d.createdAt || 0) < cutTs) del.push(p);
         else if (c === 'lessons' && pick.has('lessons') && (d.date || '') < cut) del.push(p);
         else if ((c === 'budget' || c === 'roster' || c === 'links' || c === 'ops' || c === 'phrases' || c === 'tabs') && pick.has(c)) del.push(p);
+        else if ((c === 'surveys' || c === 'surveyv') && pick.has('surveys')) del.push(p);
+        else if (p === 'grade/banpy' && pick.has('banpy')) del.push(p);
         else if (p === 'grade/memo' && pick.has('memo')) del.push(p);
       });
     }
