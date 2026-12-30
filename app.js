@@ -5176,6 +5176,7 @@ const APP_VERSION = '2.39';
 const CHANGELOG = [
   ['2.39', '12월 30일', [
     '학년 공간에 "수요조사" 탭이 생겼어요. 부장님이 조사를 만들면 담임마다 자기 반 학생 칸만 누르고, 반별·학년 합계가 저절로 모여요. 집계표·학생별 응답을 한글 표로 복사할 수 있어요.',
+    '수요조사: "여러 개 고르기 (중복)" 질문이 생겼어요. 한 학생(선생님)이 여러 개를 골라도 각각 세어져요.',
     '내가 아직 답하지 않은 수요조사가 있으면 학년 공간 "수요조사" 탭에 숫자가 뜨고, 오늘 화면 위쪽에 "답할 수요조사 ○개 →"가 보여요.',
     '수요조사: "선생님별" 조사도 만들 수 있어요. 선생님마다 자기 줄에 답하고(전담 선생님 포함), 합계와 누가 뭐라고 답했는지 한눈에 보여요.',
     '수요조사: 한 조사에 질문을 여러 개 넣을 수 있어요 (예: 신청/미신청 + 옷 사이즈). 질문 틀을 누르면 학생 칸에서 어떻게 보이는지 미리 보여 줘요.',
@@ -6919,6 +6920,7 @@ const SV_TPL = [
   {k:'agree', name:'동의 / 비동의', kind:'choice', label:'동의', opts:['동의', '비동의']},
   {k:'size', name:'옷 사이즈', kind:'choice', label:'옷 사이즈', opts:['110', '120', '130', '140', '150', '160']},
   {k:'pick', name:'여러 개 중 하나', kind:'choice', label:'', opts:['', '']},
+  {k:'multi', name:'여러 개 고르기 (중복)', kind:'multi', label:'', opts:['', '', '']},
   {k:'num', name:'숫자 적기', kind:'num', label:'개수', opts:[]},
   {k:'text', name:'짧게 적기', kind:'text', label:'메모', opts:[]}
 ];
@@ -6928,14 +6930,17 @@ function svSet(sv, vals, k, q, v){
   if (sv.qs && sv.qs.length){ const o = Object.assign({}, vals[k] || {}); if (v === undefined || v === '') delete o[q.id]; else o[q.id] = v; if (Object.keys(o).length) vals[k] = o; else delete vals[k]; }
   else { if (v === undefined || v === '') delete vals[k]; else vals[k] = v; }
 }
-const svHas = v => v !== undefined && v !== null && v !== '';
+const svHas = v => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length);
+const svIn = (x, o) => Array.isArray(x) ? x.includes(o) : x === o;
+const svTxt = x => Array.isArray(x) ? x.join(', ') : (x ?? '');
+const svToggle = (x, o, multi) => multi ? (a => a.includes(o) ? a.filter(y => y !== o) : a.concat(o))(Array.isArray(x) ? x : (svHas(x) ? [x] : [])) : (x === o ? undefined : o);
 const svList = () => (S.surveys || []).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 const svVal = (sid, n) => ((S.surveyv || []).find(x => x.id === `${sid}_c${n}`) || {});
 /* 반 n의 질문 q 통계 */
 function svStatQ(sv, n, q){
   const st = activeStu(n), v = svVal(sv.id, n).vals || {};
   const o = {total:st.length, got:0, by:{}, sum:0};
-  st.forEach(s => { const x = svGet(sv, v, s.key, q); if (!svHas(x)) return; o.got++; if (q.kind === 'num') o.sum += Number(x) || 0; else o.by[x] = (o.by[x] || 0) + 1; });
+  st.forEach(s => { const x = svGet(sv, v, s.key, q); if (!svHas(x)) return; o.got++; if (q.kind === 'num') o.sum += Number(x) || 0; else (Array.isArray(x) ? x : [x]).forEach(y => { o.by[y] = (o.by[y] || 0) + 1; }); });
   return o;
 }
 /* 모든 질문에 답한 학생 수 */
@@ -6987,7 +6992,7 @@ function renderSurvey(){
       const x = svGet(sv, v, s.key, q), a = `data-svk="${esc(s.key)}" data-svq="${esc(q.id)}"`;
       if (q.kind === 'num') return `<input type="number" inputmode="decimal" class="sv-num" ${a} value="${esc(x ?? '')}" ${dis} aria-label="${esc((s.name || '') + ' ' + (q.label || ''))}">`;
       if (q.kind === 'text') return `<input type="text" class="sv-txt" ${a} value="${esc(x ?? '')}" ${dis} aria-label="${esc((s.name || '') + ' ' + (q.label || ''))}">`;
-      return `<div class="sv-ops">${q.opts.map(o => `<button type="button" class="sv-op ${x === o ? 'on' : ''}" ${a} data-svo="${esc(o)}" ${dis}>${esc(o)}</button>`).join('')}</div>`;
+      return `<div class="sv-ops ${q.kind === 'multi' ? 'multi' : ''}">${q.opts.map(o => `<button type="button" class="sv-op ${svIn(x, o) ? 'on' : ''}" ${a} data-svo="${esc(o)}" ${dis} aria-pressed="${svIn(x, o)}">${q.kind === 'multi' ? (svIn(x, o) ? '☑ ' : '☐ ') : ''}${esc(o)}</button>`).join('')}</div>`;
     };
     const cls = Array.from({length:nC}, (_, i) => i + 1).map(n => `<button type="button" data-svc="${n}" aria-pressed="${SV.cls === n}">${esc(clsLabel(n + '반'))}${svVal(sv.id, n).done ? ' ✓' : ''}${n === my ? ' <small>우리 반</small>' : ''}</button>`).join('');
     const choiceQs = qs.filter(q => q.kind === 'choice');
@@ -7021,7 +7026,7 @@ function svTSumRows(sv){
   const head1 = [''], head2 = [''], r = ['전체'];
   qs.forEach(q => { const cols = q.kind === 'num' ? ['합계'] : q.kind === 'text' ? ['적은 사람'] : q.opts; cols.forEach((c, i) => { head1.push(i === 0 ? (q.label || '질문') : ''); head2.push(c); });
     const vs = rows.map(x => (x.vals || {})[q.id]).filter(svHas);
-    if (q.kind === 'num') r.push(vs.reduce((a, b) => a + (Number(b) || 0), 0)); else if (q.kind === 'text') r.push(vs.length); else q.opts.forEach(o => r.push(vs.filter(v => v === o).length)); });
+    if (q.kind === 'num') r.push(vs.reduce((a, b) => a + (Number(b) || 0), 0)); else if (q.kind === 'text') r.push(vs.length); else q.opts.forEach(o => r.push(vs.filter(v => svIn(v, o)).length)); });
   head1.push('응답'); head2.push(''); r.push(svTGot(sv));
   return {head:qs.length > 1 ? [head1, head2] : [head2.map((h, i) => i === 0 ? '' : h || head1[i])], rows:[r]};
 }
@@ -7031,10 +7036,10 @@ function svTRender(sv, can){
   const sum = `<div class="tablewrap"><table class="sv-sum"><thead>${head}</thead><tbody>${T.rows.map(r => `<tr class="tot">${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   const cell = (r, q) => {
     const x = (r.vals || {})[q.id], mine = r.uid === S.uid && can, a = `data-svtq="${esc(q.id)}"`;
-    if (!mine) return esc(x ?? '');
+    if (!mine) return esc(svTxt(x));
     if (q.kind === 'num') return `<input type="number" inputmode="decimal" class="sv-num" ${a} value="${esc(x ?? '')}" aria-label="내 ${esc(q.label || '')}">`;
     if (q.kind === 'text') return `<input type="text" class="sv-txt" ${a} value="${esc(x ?? '')}" aria-label="내 ${esc(q.label || '')}">`;
-    return `<div class="sv-ops">${q.opts.map(o => `<button type="button" class="sv-op ${x === o ? 'on' : ''}" ${a} data-svto="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    return `<div class="sv-ops">${q.opts.map(o => `<button type="button" class="sv-op ${svIn(x, o) ? 'on' : ''}" ${a} data-svto="${esc(o)}" aria-pressed="${svIn(x, o)}">${q.kind === 'multi' ? (svIn(x, o) ? '☑ ' : '☐ ') : ''}${esc(o)}</button>`).join('')}</div>`;
   };
   return `${sum}<p class="hint" style="margin:0">선생님마다 <b>자기 줄</b>만 채워요. 다른 선생님 답은 볼 수만 있어요.</p>
     <div class="tablewrap"><table class="sv-tbl sv-ttbl"><thead><tr><th>선생님</th>${qs.map(q => `<th>${esc(q.label || '응답')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.uid === S.uid ? 'me' : ''}"><td>${r.uid === S.uid ? '<b>나</b>' : author(r.uid)}</td>${qs.map(q => `<td>${cell(r, q)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -7061,13 +7066,13 @@ function svSaveVals(sid, n, fn){
 function svDraftRender(){
   const box = $('#svf-qs');
   box.innerHTML = SV.draft.length ? SV.draft.map((q, i) => {
-    const prev = q.kind === 'num' ? '<span class="sv-pv-in">3</span> <small>숫자를 적어요</small>' : q.kind === 'text' ? '<span class="sv-pv-in wide">예: 견과류 알레르기</span> <small>짧게 적어요</small>' : (q.opts.filter(Boolean).length ? q.opts.filter(Boolean).map((o, j) => `<span class="sv-op ${j === 0 ? 'on' : ''}">${esc(o)}</span>`).join('') : '<small>고를 것을 적으면 여기에 단추로 보여요</small>');
+    const prev = q.kind === 'num' ? '<span class="sv-pv-in">3</span> <small>숫자를 적어요</small>' : q.kind === 'text' ? '<span class="sv-pv-in wide">예: 견과류 알레르기</span> <small>짧게 적어요</small>' : (q.opts.filter(Boolean).length ? q.opts.filter(Boolean).map((o, j) => `<span class="sv-op ${j === 0 || (q.kind === 'multi' && j === 1) ? 'on' : ''}">${q.kind === 'multi' ? (j <= 1 ? '☑ ' : '☐ ') : ''}${esc(o)}</span>`).join('') + (q.kind === 'multi' ? ' <small>여러 개 골라도 돼요</small>' : '') : '<small>고를 것을 적으면 여기에 단추로 보여요</small>');
     return `<div class="svq" data-svqi="${i}">
       <div class="row" style="gap:6px;align-items:center"><b class="svq-n">${i + 1}</b><input type="text" data-svqf="label" value="${esc(q.label)}" placeholder="질문 이름 (예: 신청, 옷 사이즈)" aria-label="${i + 1}번 질문 이름" style="flex:1;min-width:0">${IC_X(`data-svqdel="${i}"`, false, '질문 빼기')}</div>
-      ${q.kind === 'choice' ? `<label class="f">고를 것 <span class="hint">쉼표로 나눠요</span><input type="text" data-svqf="opts" value="${esc(q.opts.join(', '))}" placeholder="예: 1부, 2부, 안 함"></label>` : ''}
+      ${q.kind === 'choice' || q.kind === 'multi' ? `<label class="f">고를 것 <span class="hint">쉼표로 나눠요</span><input type="text" data-svqf="opts" value="${esc(q.opts.join(', '))}" placeholder="예: 1부, 2부, 안 함"></label>` : ''}
       <div class="sv-pv"><span class="hint">학생 칸에서 이렇게 보여요 →</span> ${prev}</div></div>`;
   }).join('') : '<p class="hint" style="margin:0">아래 단추를 눌러 질문을 넣어 주세요. 여러 개 넣을 수 있어요. (예: 신청 / 미신청 + 옷 사이즈)</p>';
-  $('#svf-tpl').innerHTML = SV_TPL.map(t => `<button type="button" class="svtpl" data-svtpl="${t.k}"><b>+ ${esc(t.name)}</b><span class="sv-pv">${t.kind === 'num' ? '<span class="sv-pv-in">3</span>' : t.kind === 'text' ? '<span class="sv-pv-in wide">짧은 글</span>' : t.k === 'pick' ? '<span class="sv-op on">가</span><span class="sv-op">나</span><span class="sv-op">다</span>' : t.opts.slice(0, 3).map((o, j) => `<span class="sv-op ${j === 0 ? 'on' : ''}">${esc(o)}</span>`).join('') + (t.opts.length > 3 ? '<small>…</small>' : '')}</span></button>`).join('');
+  $('#svf-tpl').innerHTML = SV_TPL.map(t => `<button type="button" class="svtpl" data-svtpl="${t.k}"><b>+ ${esc(t.name)}</b><span class="sv-pv">${t.kind === 'num' ? '<span class="sv-pv-in">3</span>' : t.kind === 'text' ? '<span class="sv-pv-in wide">짧은 글</span>' : t.k === 'pick' ? '<span class="sv-op on">가</span><span class="sv-op">나</span><span class="sv-op">다</span>' : t.k === 'multi' ? '<span class="sv-op on">☑ 가</span><span class="sv-op on">☑ 나</span><span class="sv-op">☐ 다</span>' : t.opts.slice(0, 3).map((o, j) => `<span class="sv-op ${j === 0 ? 'on' : ''}">${esc(o)}</span>`).join('') + (t.opts.length > 3 ? '<small>…</small>' : '')}</span></button>`).join('');
 }
 function svTargetRender(){ $$('#svf-target [data-svtg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.svtg === SV.target)); }
 function svOpenForm(sv){
@@ -7095,15 +7100,15 @@ function wireSurvey(){
     const w = e.target.closest('[data-svqi]'), f = e.target.dataset.svqf; if (!w || !f) return;
     const q = SV.draft[+w.dataset.svqi];
     if (f === 'label') q.label = e.target.value;
-    if (f === 'opts'){ q.opts = e.target.value.split(/[,\n·/]+/).map(x => x.trim()); const pv = $('.sv-pv', w); const os = q.opts.filter(Boolean); pv.innerHTML = '<span class="hint">학생 칸에서 이렇게 보여요 →</span> ' + (os.length ? os.map((o, j) => `<span class="sv-op ${j === 0 ? 'on' : ''}">${esc(o)}</span>`).join('') : '<small>고를 것을 적으면 여기에 단추로 보여요</small>'); }
+    if (f === 'opts'){ q.opts = e.target.value.split(/[,\n·/]+/).map(x => x.trim()); const pv = $('.sv-pv', w); const os = q.opts.filter(Boolean); pv.innerHTML = '<span class="hint">학생 칸에서 이렇게 보여요 →</span> ' + (os.length ? os.map((o, j) => `<span class="sv-op ${j === 0 || (q.kind === 'multi' && j === 1) ? 'on' : ''}">${q.kind === 'multi' ? (j <= 1 ? '☑ ' : '☐ ') : ''}${esc(o)}</span>`).join('') + (q.kind === 'multi' ? ' <small>여러 개 골라도 돼요</small>' : '') : '<small>고를 것을 적으면 여기에 단추로 보여요</small>'); }
   });
   $('#svf-qs').addEventListener('click', e => { const b = e.target.closest('[data-svqdel]'); if (!b) return; SV.draft.splice(+b.dataset.svqdel, 1); svDraftRender(); });
   $('#sv-form').addEventListener('submit', async e => {
     e.preventDefault();
     const title = $('#svf-title').value.trim(); if (!title){ toast('조사 이름을 적어 주세요.'); $('#svf-title').focus(); return; }
-    const qs = SV.draft.map(q => ({id:q.id, label:(q.label || '').trim(), kind:q.kind, opts:q.kind === 'choice' ? [...new Set(q.opts.map(x => String(x).trim()).filter(Boolean))].slice(0, 12) : []}));
+    const qs = SV.draft.map(q => ({id:q.id, label:(q.label || '').trim(), kind:q.kind, opts:q.kind === 'choice' || q.kind === 'multi' ? [...new Set(q.opts.map(x => String(x).trim()).filter(Boolean))].slice(0, 12) : []}));
     if (!qs.length){ toast('질문을 하나 이상 넣어 주세요.'); return; }
-    const bad = qs.findIndex(q => q.kind === 'choice' && q.opts.length < 2);
+    const bad = qs.findIndex(q => (q.kind === 'choice' || q.kind === 'multi') && q.opts.length < 2);
     if (bad >= 0){ toast(`${bad + 1}번 질문의 고를 것을 두 개 이상 적어 주세요.`); return; }
     qs.forEach((q, i) => { if (!q.label) q.label = qs.length === 1 ? title : `질문 ${i + 1}`; });
     const d = {title, due:$('#svf-due').value || '', note:$('#svf-note').value.trim(), target:SV.target === 'tch' ? 'tch' : 'stu'};
@@ -7127,16 +7132,16 @@ function wireSurvey(){
     const c = e.target.closest('[data-svc]'); if (c){ SV.cls = +c.dataset.svc; renderSurvey(); return; }
     const sv = svList().find(x => x.id === SV.sel); if (!sv) return;
     const to = e.target.closest('[data-svto]');
-    if (to){ if (!S.canWrite || !S.uid) return; const q = svQs(sv).find(x => x.id === to.dataset.svtq); if (!q) return; const o = to.dataset.svto; svTSaveMine(sv, v => { if (v[q.id] === o) delete v[q.id]; else v[q.id] = o; }); renderSurvey(); return; }
+    if (to){ if (!S.canWrite || !S.uid) return; const q = svQs(sv).find(x => x.id === to.dataset.svtq); if (!q) return; const o = to.dataset.svto; svTSaveMine(sv, v => { const nv = svToggle(v[q.id], o, q.kind === 'multi'); if (svHas(nv)) v[q.id] = nv; else delete v[q.id]; }); renderSurvey(); return; }
     const op = e.target.closest('[data-svo]');
-    if (op){ if (!S.canWrite) return; const k = op.dataset.svk, o = op.dataset.svo, q = svQs(sv).find(x => x.id === op.dataset.svq); if (!q) return; svSaveVals(sv.id, SV.cls, d => { svSet(sv, d.vals, k, q, svGet(sv, d.vals, k, q) === o ? undefined : o); }); renderSurvey(); return; }
+    if (op){ if (!S.canWrite) return; const k = op.dataset.svk, o = op.dataset.svo, q = svQs(sv).find(x => x.id === op.dataset.svq); if (!q) return; svSaveVals(sv.id, SV.cls, d => { svSet(sv, d.vals, k, q, svToggle(svGet(sv, d.vals, k, q), o, q.kind === 'multi')); }); renderSurvey(); return; }
     const b = e.target.closest('[data-svact]'); if (!b) return;
     const act = b.dataset.svact, nC = ROS_MAXC(), qs = svQs(sv);
     if (act === 'copy'){ const T = svSumRows(sv); copyTable(T.head.concat(T.rows)); return; }
-    if (act === 'tcopy'){ const tb = $('.sv-ttbl', box); const rows = [['선생님', ...qs.map(q => q.label || '응답')]].concat(svTRows(sv).map((r, i) => { const tr = tb && tb.tBodies[0].rows[i]; return [tr ? tr.cells[0].textContent.trim() : '', ...qs.map(q => (r.vals || {})[q.id] ?? '')]; })); const T = svTSumRows(sv); copyTable(rows.concat([[]], T.head, T.rows), '선생님별 응답과 합계를 복사했어요.'); return; }
+    if (act === 'tcopy'){ const tb = $('.sv-ttbl', box); const rows = [['선생님', ...qs.map(q => q.label || '응답')]].concat(svTRows(sv).map((r, i) => { const tr = tb && tb.tBodies[0].rows[i]; return [tr ? tr.cells[0].textContent.trim() : '', ...qs.map(q => svTxt((r.vals || {})[q.id]))]; })); const T = svTSumRows(sv); copyTable(rows.concat([[]], T.head, T.rows), '선생님별 응답과 합계를 복사했어요.'); return; }
     if (act === 'copyall'){
       const rows = [['반', '번호', '이름', ...qs.map(q => q.label || '응답')]];
-      for (let n = 1; n <= nC; n++){ const v = svVal(sv.id, n).vals || {}; activeStu(n).forEach(s => rows.push([clsLabel(n + '반'), s.no ?? '', s.name || '', ...qs.map(q => svGet(sv, v, s.key, q) ?? '')])); }
+      for (let n = 1; n <= nC; n++){ const v = svVal(sv.id, n).vals || {}; activeStu(n).forEach(s => rows.push([clsLabel(n + '반'), s.no ?? '', s.name || '', ...qs.map(q => svTxt(svGet(sv, v, s.key, q)))])); }
       copyTable(rows, '학생별 응답을 복사했어요.'); return;
     }
     if (!S.canWrite){ toast('학년 공간을 고칠 권한이 없어요.'); return; }
