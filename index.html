@@ -1837,6 +1837,47 @@ body[data-space="grade"][data-page="main"] .addcard .quick .line input{padding:7
 .mg-ev li.hint{display:block}
 .lk-cp{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-size:11.5px;padding:1px 7px;border-radius:6px;cursor:pointer;margin-left:6px;white-space:nowrap;flex-shrink:0}.lk-cp:hover{color:var(--accent);border-color:var(--accent)}
 body:not([data-page="main"]) #v-grade .g-side{display:none !important}
+
+.sv-wrap{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:860px){.sv-wrap{grid-template-columns:1fr}}
+.sv-list{display:grid;gap:6px}
+.sv-it{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 11px;font:inherit;cursor:pointer;color:inherit}
+.sv-it.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}
+.sv-it .chip{justify-self:start}
+.sv-main{display:grid;gap:10px;min-width:0}
+.sv-head{display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap}.sv-head h3{margin:0}
+.sv-form{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--bg)}
+table.sv-sum,table.sv-tbl{border-collapse:collapse;width:auto;min-width:100%}
+.sv-sum th,.sv-sum td,.sv-tbl th,.sv-tbl td{border:1px solid var(--line);padding:5px 9px;text-align:center;white-space:nowrap}
+.sv-sum tr.tot td{font-weight:700;background:var(--bg)}
+.sv-tbl td:nth-child(2){text-align:left}.sv-tbl td.c{text-align:center}
+.sv-ops{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.sv-op{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 12px;font:inherit;cursor:pointer;color:inherit}
+.sv-op.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.sv-num{width:90px}.sv-txt{width:100%;min-width:180px}
+.sv-cls{flex-wrap:wrap}
+.ros-moves{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--bg)}
+.mv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.mv-sec{min-width:0}.mv-log{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:220px;overflow:auto}
+tr.ros-out td{opacity:.5;text-decoration:line-through}tr.ros-out td.act{opacity:1;text-decoration:none}
+.ls-free{display:block;width:100%;margin-top:2px;border:1px dashed color-mix(in srgb,var(--accent) 50%,var(--line));background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--accent);border-radius:6px;font:inherit;font-size:11.5px;padding:1px 4px;cursor:pointer}
+.bp-set{gap:10px;align-items:flex-end;flex-wrap:wrap}
+.bp-sec{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:10px}.bp-sec summary{cursor:pointer}
+.bp-stu{max-height:360px;overflow:auto;margin-top:8px}
+.bp-seps{margin:6px 0 0;padding-left:18px}
+.bp-res-h{margin-top:14px;gap:8px;flex-wrap:wrap}
+.bp-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px}
+.bp-col{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--surface);min-width:0}
+.bp-col.target{border-style:dashed;border-color:var(--accent);cursor:pointer}
+.bp-ch{display:flex;gap:6px;align-items:center}.bp-nm{flex:1;min-width:0;font-weight:700}
+.bp-meta{margin:4px 0 6px;font-size:12px}
+.bp-col ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.bp-s{display:flex;justify-content:space-between;gap:6px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:3px 7px;font:inherit;cursor:pointer;text-align:left;color:inherit}
+.bp-s small{color:var(--muted);font-size:11px;white-space:nowrap}
+.bp-s.m{border-left:3px solid #6c8fd6}.bp-s.f{border-left:3px solid #e0849a}
+.bp-s.on{outline:2px solid var(--accent)}.bp-s.bad{background:color-mix(in srgb,#e05a4f 14%,transparent)}
+#sv-bulk,.bp-sec select,.mv-sec select,.bp-set input{width:auto;max-width:100%}
+.mv-sec input[type=date]{width:auto}
 </style>
 
 <header class="top">
@@ -2053,7 +2094,7 @@ body:not([data-page="main"]) #v-grade .g-side{display:none !important}
       <div class="card-b" id="pg-lessons-body">
         <div class="row ls-bar">
           <div class="seg" role="group" aria-label="보기" id="ls-view"><button type="button" data-v="week" aria-pressed="true">주간표</button><button type="button" data-v="month" aria-pressed="false">월별</button><button type="button" data-v="list" aria-pressed="false">수업별 목록</button></div>
-          <span id="ls-weeknav" class="row" style="gap:6px"><button type="button" class="btn small" id="ls-prev" aria-label="지난주">‹</button><strong id="ls-label"></strong><button type="button" class="btn small" id="ls-next" aria-label="다음 주">›</button><button type="button" class="btn small" id="ls-today">이번 주</button></span>
+          <span id="ls-weeknav" class="row" style="gap:6px"><button type="button" class="btn small" id="ls-prev" aria-label="지난주">‹</button><strong id="ls-label"></strong><button type="button" class="btn small" id="ls-next" aria-label="다음 주">›</button><button type="button" class="btn small" id="ls-today">이번 주</button></span><label class="row hint" for="ls-free" style="gap:4px"><input type="checkbox" id="ls-free"> 빈 반 보기</label>
           <span class="grow"></span>
           <select id="ls-prog" aria-label="수업 고르기" style="width:auto"></select>
           <select id="ls-cls" aria-label="반 고르기" style="width:auto"></select>
@@ -2102,6 +2143,28 @@ body:not([data-page="main"]) #v-grade .g-side{display:none !important}
     <div class="card pg pg-roster">
       <div class="card-h"><h2>학년 명부</h2><span class="hint">현재 반 기준 · 최대 6반</span></div>
       <div class="card-b"><div class="ros" id="ros-g"></div></div>
+    </div>
+
+    <div class="card pg pg-survey">
+      <div class="card-h"><h2>학년 수요조사</h2><span class="hint">조사를 만들면 담임마다 자기 반 칸을 채우고, 합계는 저절로 모여요</span><span class="grow"></span><button type="button" class="btn small primary w-only" id="sv-new">+ 새 수요조사</button></div>
+      <div class="card-b">
+        <form id="sv-form" class="sv-form" hidden>
+          <h3 id="svf-h" style="margin:0">새 수요조사</h3>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <label class="f grow" for="svf-title">조사 이름<input type="text" id="svf-title" placeholder="예: 방과후 돌봄 희망, 체험학습 동의서"></label>
+            <label class="f" for="svf-kind">답하는 방법<select id="svf-kind"><option value="yn">예 / 아니오</option><option value="choice">여러 개 중 하나</option><option value="num">숫자 (개수·금액)</option><option value="text">짧은 글</option></select></label>
+            <label class="f" for="svf-due">마감일<input type="date" id="svf-due"></label>
+          </div>
+          <label class="f" for="svf-opts" id="svf-optrow" hidden>고를 것 <span class="hint">쉼표로 나눠요 (예: 1부, 2부, 안 함)</span><input type="text" id="svf-opts"></label>
+          <label class="f" for="svf-note">설명 <span class="hint">선택</span><textarea id="svf-note" rows="2"></textarea></label>
+          <div class="row" style="justify-content:flex-end;gap:6px"><button type="button" class="btn" id="svf-cancel">취소</button><button type="submit" class="btn primary">저장</button></div>
+        </form>
+        <div id="sv-body"></div>
+      </div>
+    </div>
+    <div class="card pg pg-banpy">
+      <div class="card-h"><h2>학년 말 반편성</h2><span class="hint">학년 명부를 바탕으로 새 반을 고르게 나눠요</span></div>
+      <div class="card-b" id="bp-body"></div>
     </div>
 
     <div id="pg-tab-home" hidden></div>
@@ -3071,11 +3134,11 @@ body:not([data-page="main"]) #v-grade .g-side{display:none !important}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<!-- APP_VERSION 2.38 -->
+<!-- APP_VERSION 2.39 -->
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = 'ac63755764715a12bcfea1b3e341435c567ef6d3', R = 'alltangerines-lab/yusun1';
+  var SHA = 'ace57dd72fe6eac72d0f4a363a887630bc558437', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
