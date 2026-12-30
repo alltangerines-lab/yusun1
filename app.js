@@ -652,7 +652,7 @@ async function removeImg(key, i){
 function openLightbox(src){ if (!src) return; $('#lb-img').src = src; $('#lightbox').hidden = false; }
 
 /* ---------- pages (tabs) ---------- */
-const GPAGES = [['grade','오늘','main'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster'],['survey','수요조사','survey'],['banpy','반편성','banpy']];
+const GPAGES = [['grade','오늘','main'],['lessons','특별수업','lessons'],['tasks','할 일','tasks'],['notices','협의·공지','notices'],['links','수업자료','links'],['ops','운영자료','ops'],['budget','예산','budget'],['roster','명부','roster'],['survey','수요조사','survey']];
 const MPAGES = [['me','학급일지','day'],['me-plan','수업 계획','plan'],['me-eval','평가','eval'],['me-roster','학생명부','roster'],['me-todo','할 일','todo'],['me-stu','학생별','stu'],['me-cns','상담일지','cns'],['me-att','출석부','att'],['me-sheet','체크리스트','sheet'],['me-tt','시간표','tt'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const JPAGES = [['me','수업일지','jday'],['me-jprog','진도표','jprog'],['me-jcls','반별 명렬','jcls'],['me-jtt','시간표·시수','jtt'],['me-todo','할 일','todo'],['me-cns','상담일지','cns'],['me-budget','예산','budget'],['me-ops','자료','mops']];
 const isJD = () => !!(S.profile && S.profile.role === 'jd');
@@ -5167,7 +5167,6 @@ const CHANGELOG = [
   ['2.39', '12월 30일', [
     '학년 공간에 "수요조사" 탭이 생겼어요. 부장님이 조사를 만들면 담임마다 자기 반 학생 칸만 누르고, 반별·학년 합계가 저절로 모여요. 집계표·학생별 응답을 한글 표로 복사할 수 있어요.',
     '학년 명부에 [전입·전출]이 생겼어요. 전입 학생을 넣고 전출을 표시하면 반별 인원(남·여·계)이 저절로 바뀌고, 기록이 날짜순으로 남아요.',
-    '학년 공간에 "반편성" 탭이 생겼어요. 성별·지금 반·수준·특수 등 표시를 반마다 고르게 나누고, 떨어뜨릴 학생은 다른 반으로 나눠요. 나눈 뒤 학생을 눌러 옮기거나 바꿀 수 있어요.',
     '특별수업 주간표에서 [빈 반 보기]를 켜면 칸마다 비어 있는 반이 보여요. 누르면 그 시간으로 일정 넣기가 바로 열려요.',
   ]],
   ['2.38', '12월 28일', [
@@ -8382,7 +8381,6 @@ const NY_G = [
   ['notices', '협의·공지', '댓글·투표까지', true],
   ['lessons', '특별 수업 일정', '새 학년도 첫날보다 앞선 것만', true],
   ['surveys', '학년 수요조사', '응답까지', true],
-  ['banpy', '반편성', '새 반 결과·표시', false],
   ['budget', '학년 예산', '', true],
   ['roster', '학년 명부', '', true],
   ['tabs', '새로 만든 탭', '탭과 표 내용까지', false],
