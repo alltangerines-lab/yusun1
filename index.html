@@ -1888,6 +1888,8 @@ tr.ros-out td{opacity:.5;text-decoration:line-through}tr.ros-out td.act{opacity:
 .svtpl{display:grid;gap:5px;text-align:left;border:1px dashed var(--line);border-radius:9px;background:var(--surface);padding:8px 10px;font:inherit;cursor:pointer;color:inherit}
 .svtpl:hover{border-color:var(--accent);border-style:solid}
 .sv-sum thead tr:first-child th:empty{border-left-color:transparent}
+.svf-tgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px;margin-top:6px}.svtg{display:grid;gap:3px;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:8px 10px;font:inherit;cursor:pointer;color:inherit}.svtg[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent)}.sv-ttbl tr.me td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.tab-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e05a4f;color:#fff;font-size:11px;font-weight:700;margin-left:3px;vertical-align:1px}.cd-i.sv-due{background:#fdecea;color:#b3392f;border-color:#f3c3bd;text-decoration:none;font-weight:600}
 </style>
 
 <header class="top">
@@ -2164,6 +2166,11 @@ tr.ros-out td{opacity:.5;text-decoration:line-through}tr.ros-out td.act{opacity:
             <label class="f grow" for="svf-title">조사 이름<input type="text" id="svf-title" placeholder="예: 겨울 체육복 신청, 체험학습 동의서"></label>
             <label class="f" for="svf-due">마감일<input type="date" id="svf-due"></label>
           </div>
+          <div class="svf-tg"><b>누구에게 물어볼까요?</b>
+            <div id="svf-target" class="svf-tgs" role="group" aria-label="조사 대상">
+              <button type="button" class="svtg" data-svtg="stu" aria-pressed="true"><b>학생별</b><span class="hint">담임 선생님이 반마다 학생 칸을 채워요 · 예: 체육복 신청, 동의서</span></button>
+              <button type="button" class="svtg" data-svtg="tch" aria-pressed="false"><b>선생님별</b><span class="hint">선생님마다 자기 답을 적어요 (전담 선생님 포함) · 예: 회식 참석, 연수 희망 날짜</span></button>
+            </div></div>
           <div class="svf-qbox"><b>질문</b> <span class="hint">학생마다 무엇을 물어볼까요?</span>
             <div id="svf-qs"></div>
             <div class="svf-tpl-h hint">질문 넣기 — 누르면 아래처럼 학생 칸에 단추가 생겨요</div>
@@ -3151,7 +3158,7 @@ tr.ros-out td{opacity:.5;text-decoration:line-through}tr.ros-out td.act{opacity:
 <script>
 /* app.js 받기: jsDelivr 서버가 느리거나 막히면 다른 서버로 바꿔서 받아요 */
 (function(){
-  var SHA = 'fada98afce507f3f929cea8d6793058d88bb2b46', R = 'alltangerines-lab/yusun1';
+  var SHA = '863802f7cf5b66ae3b8e7f86b0e97b967b23da97', R = 'alltangerines-lab/yusun1';
   var U = ['https://cdn.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://fastly.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://gcore.jsdelivr.net/gh/' + R + '@' + SHA + '/app.js', 'https://cdn.statically.io/gh/' + R + '/' + SHA + '/app.js'];
   var T = [12000, 12000, 15000, 40000];
   function fail(){ window.__showErr && window.__showErr('화면 프로그램(app.js)을 받아 오지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 새로고침해 주세요.'); }
