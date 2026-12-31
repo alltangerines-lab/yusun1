@@ -460,6 +460,15 @@ function parseNoteEvents(note, mon){
   return out;
 }
 function saveTtplan(){ buildTtIdx(); queueSet(TTPLAN(), () => S.ttplan, false); }
+/* 그날 과목 바꾸기: 학기 시간표가 있는 주면 시간표에 적어서 시간표·수업 계획·아침 안내가 다 같이 바뀌어요 */
+function ttSetSubj(k, i, v){
+  const wd = fromYmd(k).getDay(); if (wd < 1 || wd > 5) return false;
+  const w = weekAt(mondayOf(k)); if (!w || !w.days) return false;
+  const d = w.days[wd - 1] = w.days[wd - 1] || {s:[]}; if (d.off) return false;
+  d.s = d.s || []; while (d.s.length < 6) d.s.push(''); d.s[i] = v; saveTtplan();
+  try { renderTTWeek(); renderTTOverview(); } catch (e){}
+  return true;
+}
 function ensureWeek(mon){
   let w = weekAt(mon); if (w) return w;
   let t = S.ttplan.terms.find(x => x.key === 'manual');
@@ -3114,6 +3123,7 @@ $('#plan').addEventListener('change', e => {
   const base = (subjFor(S.jDate).s || []).map(expand);
   const prev = (S.day && S.day.plan) || [];
   for (let i = 0; i < 6; i++) plan.push(Object.assign({}, prev[i] || {}, {s:(v => v === (base[i] || '') ? null : v)($('#pl-s-' + i).value.trim()), t:$('#pl-t-' + i).value.trim(), p:$('#pl-p-' + i).value.trim()}));
+  if (inp.dataset.pl === 's'){ const i = +inp.dataset.i, v = inp.value.trim(); if (v !== (base[i] || '') && ttSetSubj(S.jDate, i, v)) plan[i].s = null; }
   S.day.plan = plan; saveDay();
 });
 $('#day-memo').addEventListener('change', e => { if (!S.uid) return; S.day.memo = e.target.value; saveDay(); });
@@ -4794,7 +4804,7 @@ async function renderMorning(fetchDay){
   const dsrc = (S.jDate === k && S.day) ? S.day : MO.day; /* 수업 계획을 고치면 바로 따라와요 */
   const sf = subjFor(k), plan = (dsrc && dsrc.plan) || [];
   if (sf.off) $('#mo-tt').innerHTML = `<li class="off">${esc(sf.off)}</li>`;
-  else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch"><span class="p"></span><b>점심</b></li>'; const p = plan[i] || {}; const sj = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (sj) h += `<li><span class="p">${i + 1}</span><b>${esc(sj)}</b><span class="mo-pw">${(() => { const mm = [p.p, p.m].filter(Boolean).join(', '); return `<button type="button" class="mo-pe ${mm ? 'has' : ''}" data-mo-prep="${i}" title="준비물 · 메모 (수업 계획과 같은 칸)">${mm ? esc(mm) : '+ 메모'}</button>`; })()}</span></li>`; } $('#mo-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
+  else { const L = lunchAt(); let h = ''; for (let i = 0; i < 6; i++){ if (i === L) h += '<li class="lunch"><span class="p"></span><b>점심</b></li>'; const p = plan[i] || {}; const sj = p.s !== undefined && p.s !== null && p.s !== '' ? p.s : expand((sf.s || [])[i]); if (sj) h += `<li><span class="p">${i + 1}</span><b class="mo-sj" data-mo-subj="${i}" title="눌러서 과목 바꾸기">${esc(sj)}</b><span class="mo-pw">${(() => { const mm = [p.p, p.m].filter(Boolean).join(', '); return `<button type="button" class="mo-pe ${mm ? 'has' : ''}" data-mo-prep="${i}" title="준비물 · 메모 (수업 계획과 같은 칸)">${mm ? esc(mm) : '+ 메모'}</button>`; })()}</span></li>`; } $('#mo-tt').innerHTML = h || '<li class="off">시간표가 비어 있어요</li>'; }
   const ml = await mealFor(k);
   $('#mo-meal-card').hidden = !ml && !GAS;
   $('#mo-meal').innerHTML = ml ? ml.split(/\s*[,/]\s*/).filter(Boolean).map(x => `<span>${esc(x)}</span>`).join('') : `<p class="hint">${!GAS ? '' : !(S.settings.neis && S.settings.neis.code) ? '설정 → 나이스에서 학교를 고르면 급식이 떠요.' : NE.meal[k] === '' ? '오늘은 나이스에 급식 정보가 없어요.' : '급식을 불러오지 못했어요. 잠시 뒤 다시 떠요.'}</p>`;
@@ -4803,6 +4813,32 @@ async function renderMorning(fetchDay){
 }
 $('#tool-morn').addEventListener('click', e => {
   if (!S.uid) return;
+  const sjb = e.target.closest('[data-mo-subj]');
+  if (sjb){
+    const i = +sjb.dataset.moSubj, k = moK();
+    const base = (S.jDate === k && S.day) ? S.day : (MO.day || {});
+    const cur = sjb.textContent.trim();
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'mo-pe-in mo-sj-in'; inp.value = cur; inp.maxLength = 12; inp.setAttribute('aria-label', (i + 1) + '교시 과목');
+    sjb.replaceWith(inp); inp.focus(); inp.select();
+    let done = false;
+    const fin = ok => {
+      if (done) return; done = true;
+      const v = inp.value.trim();
+      if (ok && v !== cur){
+        const plan = Array.from({length:6}, (_, j) => Object.assign({}, (base.plan || [])[j] || {}));
+        const bs = expand((subjFor(k).s || [])[i] || '');
+        if (ttSetSubj(k, i, v)) plan[i].s = null; else plan[i].s = v === bs ? null : v;
+        const data = Object.assign({}, base, {plan, date:k});
+        if (S.jDate === k && S.day){ S.day = data; try { renderDayBoard(); } catch (e){} } MO.day = data;
+        queueSet(DAYPATH(k), () => data, false);
+        toast(`${i + 1}교시를 ${v ? expand(v) : '빈칸'}(으)로 바꿨어요. 시간표와 수업 계획에도 같이 바뀌어요.`);
+      }
+      renderMorning(false);
+    };
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter'){ ev.preventDefault(); fin(true); } else if (ev.key === 'Escape'){ ev.preventDefault(); fin(false); } });
+    inp.addEventListener('blur', () => fin(true));
+    return;
+  }
   const pe = e.target.closest('[data-mo-prep]');
   if (pe){
     const i = +pe.dataset.moPrep, k = moK();
@@ -5172,8 +5208,12 @@ if (window.__gasNoGrade) gradePickSoon();
 
 
 /* ---------- 버전 · 바뀐 것 알림 ---------- */
-const APP_VERSION = '2.39';
+const APP_VERSION = '2.40';
 const CHANGELOG = [
+  ['2.40', '12월 31일', [
+    '아침 안내 시간표에서 과목 이름을 누르면 바로 바꿀 수 있어요. 학기 시간표·학급일지 수업 계획에도 같이 바뀌어요.',
+    '학급일지 수업 계획에서 과목을 바꿔도 학기 시간표에 같이 적혀요. (학기 시간표가 없는 주는 그날만 바뀌어요)',
+  ]],
   ['2.39', '12월 30일', [
     '학년 공간에 "수요조사" 탭이 생겼어요. 부장님이 조사를 만들면 담임마다 자기 반 학생 칸만 누르고, 반별·학년 합계가 저절로 모여요. 집계표·학생별 응답을 한글 표로 복사할 수 있어요.',
     '수요조사: "여러 개 고르기 (중복)" 질문이 생겼어요. 한 학생(선생님)이 여러 개를 골라도 각각 세어져요.',
